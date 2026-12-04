@@ -1,0 +1,10 @@
+{"agent":"daemon-board","asked":"lines for Ruby","ms":7775,"ok":true,"kept":22,"dropped":0}
+{"agent":"daemon-board","asked":"lines for Sunny","ms":7774,"ok":true,"kept":22,"dropped":0}
+{"agent":"daemon-board","asked":"lines for Moss","ms":8122,"ok":true,"kept":22,"dropped":0}
+{"agent":"daemon-board","asked":"lines for Amber","ms":8416,"ok":true,"kept":21,"dropped":1}
+{"agent":"daemon-board","asked":"lines for Plum","ms":7734,"ok":true,"kept":22,"dropped":0}
+{"agent":"daemon-board","asked":"lines for Mint","ms":8416,"ok":true,"kept":22,"dropped":0}
+{"agent":"daemon-board","asked":"lines for Sky","ms":8552,"ok":true,"kept":22,"dropped":0}
+{"agent":"daemon-board","asked":"lines for Amber (retry)","ms":8194,"ok":true,"kept":22,"dropped":0}
+{"agent":"daemon-it","asked":"final words","ms":7714,"ok":true,"kept":16,"dropped":0}
+{"agent":"daemon-it","asked":"taunts","ms":10052,"ok":true,"kept":30,"dropped":0}

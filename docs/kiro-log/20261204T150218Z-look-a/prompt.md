@@ -1,0 +1,11 @@
+Build spec .kiro/specs/daemon-look/ (read requirements.md, design.md and tasks.md first), Run A only: tasks 1 to 7. Tick each task when it is done. Run B (title, night, IT, end) is a later run: do not start it, but do not make those screens worse; they must still work with the new palette.
+
+Why: the owner says the game must look far better than it does. Today the room is almost black, the text is small and dim, the aisle map is a tiny wire diagram in an empty panel, and the monitor shows dead static until a machine is tapped. Make the room look like a finished game a child of 8 wants to touch: strong coloured lights, real-looking boards, big readable words, clear buttons. Take care over the drawing of the board (boardArt): it is the face of the game and is used everywhere.
+
+Rules for this run:
+- Files: web/style.css, web/app.js, web/index.html, test/look.test.js, and the tasks.md ticks. Nothing else.
+- Another Kiro run is working in this repo at the same time on spec daemon-pages. It edits connect() and mindBadge in web/app.js, and files under deploy/, tools/ and test/. So: edit web/app.js only with small in-place replacements of the functions you change, re-reading the file just before each edit; never write the whole file back; never touch connect() or mindBadge; never revert a change you did not make. If a test of the other run (test/pages.test.js, test/local-game.test.js) fails, leave it: it is theirs.
+- Change no rule, no message, no id, and no wording of the helper lines, tricks or help list. The words drawn on the monitor may change only where the spec says (the wide shot's line).
+- Keep the canvas drawing cheap: the monitor redraws every animation frame and the eight wall tiles every 450 ms. No per-frame gradients over the full canvas beyond what is there today plus the board glows; cache what does not change.
+- Do not start a server or a browser. Check your work by reading it carefully and by `node --test test/*.test.js`. A person takes screenshots after this run and sends you the fixes.
+- End with a short report that labels each claim measured, inferred or not checked, and lists anything in requirements 2, 3, 7, 11 that you could not verify without a browser.

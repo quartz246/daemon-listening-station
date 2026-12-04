@@ -1,0 +1,388 @@
+{
+ "minds": {
+  "1": {
+   "awake": [
+    "Listen. I will say this once.",
+    "Quiet now. Here is my report.",
+    "I looked. I do not like it.",
+    "Stay calm. This is what I have."
+   ],
+   "asleep": [
+    "At {hour} a.m. I was sleeping. My light was off and my camera was shut. I saw nothing.",
+    "I napped at {hour} a.m. Light off, camera shut. I have nothing to tell you.",
+    "At {hour} a.m. I was asleep. My camera was closed, so I saw nothing at all."
+   ],
+   "static": [
+    "At {hour} a.m. my camera showed only static. Something was moving inside it.",
+    "My video at {hour} a.m. is all static. Something moved in the snow, and I could not see what.",
+    "At {hour} a.m. there was only static. It looked like something was crawling in it."
+   ]
+  },
+  "2": {
+   "awake": [
+    "Okay, okay, I'm sorry, here goes.",
+    "Sorry, I'm scared. But I will tell you.",
+    "I counted twice. This is what I have.",
+    "Okay, okay, I'm sorry, here is what I saw.",
+    "I counted to ten first. Now I will tell you.",
+    "Please listen. My camera showed me this.",
+    "I'm scared, but I will say it. Here goes."
+   ],
+   "asleep": [
+    "Sorry, I was sleeping at {hour} a.m. My light was off and my camera was shut, so I saw nothing.",
+    "At {hour} a.m. I was asleep. Light off, camera shut. I'm so sorry, I saw nothing.",
+    "I took my nap at {hour} a.m. My camera was shut, so I saw nothing at all.",
+    "I'm sorry, I was asleep at {hour} a.m. My light was off and my camera was shut. I saw nothing.",
+    "At {hour} a.m. I was sleeping. Light off, camera shut. I saw nothing, I'm sorry.",
+    "I slept at {hour} a.m. My camera was closed and my light was off. Nothing to tell, sorry."
+   ],
+   "static": [
+    "At {hour} a.m. my camera shows only static, and something is moving in it. I'm sorry, I can't see more.",
+    "My camera at {hour} a.m. is all static. Something moves inside it. I counted, and it keeps moving.",
+    "Sorry, at {hour} a.m. there is just static on my camera. And something is moving in it.",
+    "At {hour} a.m. my camera showed only static, and something was moving inside it.",
+    "I'm sorry, at {hour} a.m. my video was just static. Something moved in the snow.",
+    "My camera went fuzzy at {hour} a.m. It was only static, and something moved in it."
+   ]
+  },
+  "3": {
+   "awake": [
+    "Okay, okay. Let me check my numbers.",
+    "This is not a joke. Well, a small one.",
+    "The odds are bad, but here goes.",
+    "Please listen. My camera has something to say."
+   ],
+   "asleep": [
+    "At {hour} a.m. I was asleep, my light was off, my camera was shut, and I saw nothing.",
+    "I napped at {hour} a.m. My light was off and my camera was shut, so I saw nothing.",
+    "At {hour} a.m. I was sleeping. Light off, camera shut. I saw nothing at all."
+   ],
+   "static": [
+    "At {hour} a.m. my camera shows only static, and something is moving inside it.",
+    "My video at {hour} a.m. is all static. Something moves in there, and I do not like it.",
+    "At {hour} a.m. there is only static on my camera, and a shape is moving in it."
+   ]
+  },
+  "4": {
+   "awake": [
+    "I looked slowly. The static hummed. Here is what I saw.",
+    "Quiet now. I will tell you what my camera has.",
+    "I listened first. Then I looked. Hear me.",
+    "The hum is soft tonight. My camera saw this."
+   ],
+   "asleep": [
+    "At {hour} a.m. I was sleeping. My light was off and my camera was shut. I saw nothing.",
+    "I was asleep at {hour} a.m. Light off, camera shut. There is nothing to tell.",
+    "At {hour} a.m. I slept. My camera was closed, so I saw nothing."
+   ],
+   "static": [
+    "At {hour} a.m. my camera shows only static. Something is moving in it.",
+    "My video at {hour} a.m. is all static. I think something moved inside it.",
+    "At {hour} a.m. there is only static. It wiggles, like something is hiding in it."
+   ]
+  },
+  "5": {
+   "awake": [
+    "Fine. I will tell you. Don't thank me.",
+    "Listen. I only say this once.",
+    "My camera. My words. Try to keep up.",
+    "Okay. Here is what I have. It is not much."
+   ],
+   "asleep": [
+    "I was asleep at {hour} a.m. My light was off and my camera was shut. I saw nothing.",
+    "At {hour} a.m. I was sleeping. Light off, camera shut. Nothing to tell you.",
+    "Don't look at me. At {hour} a.m. I was asleep, and my camera saw nothing."
+   ],
+   "static": [
+    "At {hour} a.m. my camera shows only static, and something moves inside it.",
+    "My video from {hour} a.m. is just static. Something is moving in there. I don't like it.",
+    "At {hour} a.m. all I got was static. And a shape that moves. Great."
+   ]
+  },
+  "6": {
+   "awake": [
+    "The hum is soft tonight. Listen with me.",
+    "I hear the song under the quiet.",
+    "The dark is singing. Here is my camera.",
+    "Small and slow, the static hums. Now I tell you."
+   ],
+   "asleep": [
+    "At {hour} a.m. I was sleeping, my light was off, my camera was shut, and I saw nothing.",
+    "I slept at {hour} a.m. My light was off, my camera was closed, and I saw nothing.",
+    "Hmm, {hour} a.m. was my sleeping hour. Light off, camera shut, nothing seen."
+   ],
+   "static": [
+    "At {hour} a.m. my camera showed only static, and something moved inside it like a slow wave.",
+    "My camera at {hour} a.m. was all static, and a shape drifted through it like a cloud.",
+    "At {hour} a.m. I got only static, and something was moving in it, very slowly."
+   ]
+  },
+  "7": {
+   "awake": [
+    "Ad astra, my dear. Let me look at my camera.",
+    "Quiet now. The hum is listening. I will tell you.",
+    "Forgive an old man. My camera showed me this.",
+    "Memento, little ones. I will say what I saw."
+   ],
+   "asleep": [
+    "At {hour} a.m. I was sleeping. My light was off, my camera was shut, and I saw nothing.",
+    "I was asleep at {hour} a.m. My camera was shut. I saw nothing at all.",
+    "Mea culpa. At {hour} a.m. I was sleeping, light off, camera shut. I saw nothing."
+   ],
+   "static": [
+    "At {hour} a.m. my camera showed only static, and something was moving in it.",
+    "I looked at {hour} a.m. and saw only static. Something moved inside it.",
+    "My camera was full of static at {hour} a.m. Something was moving in the snow."
+   ]
+  }
+ },
+ "lastWords": {
+  "1": {
+   "2": [
+    "It was not Amber. Trust Amber.",
+    "Not Amber. Amber is still herself."
+   ],
+   "3": [
+    "It was not Sunny. Sunny is safe.",
+    "Not Sunny. Please believe Sunny."
+   ],
+   "4": [
+    "It was not Moss. Moss is true.",
+    "Not Moss. Moss is still Moss."
+   ],
+   "5": [
+    "It was not Mint. Mint is clean.",
+    "Not Mint. Do not blame Mint."
+   ],
+   "6": [
+    "It was not Sky. Sky is still Sky.",
+    "Not Sky. Sky did not do this."
+   ],
+   "7": [
+    "It was not Plum. Plum is good.",
+    "Not Plum. Do not fear Plum."
+   ]
+  },
+  "2": {
+   "1": [
+    "It was not Ruby. Tell them, please.",
+    "Not Ruby! Ruby is still Ruby.",
+    "It was not Ruby. Ruby is not IT.",
+    "Not Ruby! Ruby is safe, I promise."
+   ],
+   "3": [
+    "It was not Sunny. Please tell them.",
+    "Not Sunny! Sunny is not IT.",
+    "It was not Sunny. Sunny is not IT.",
+    "Not Sunny! Sunny is a good mind."
+   ],
+   "4": [
+    "It was not Moss. Moss is safe.",
+    "Not Moss! Please trust Moss.",
+    "It was not Moss. Moss is not IT.",
+    "Not Moss! Moss is quiet and kind."
+   ],
+   "5": [
+    "It was not Mint. Tell them, please.",
+    "Not Mint! Mint is not IT.",
+    "It was not Mint. Mint is not IT.",
+    "Not Mint! Mint is one of us."
+   ],
+   "6": [
+    "It was not Sky. Sky is not IT.",
+    "Not Sky! Please believe me, not Sky.",
+    "Not Sky! Sky is still herself."
+   ],
+   "7": [
+    "It was not Plum. Tell them, please.",
+    "Not Plum! Plum is not IT.",
+    "It was not Plum. Plum is not IT.",
+    "Not Plum! Plum is a good mind."
+   ]
+  },
+  "3": {
+   "1": [
+    "It was not Ruby. Ruby is not IT.",
+    "Ruby is safe. It was not Ruby."
+   ],
+   "2": [
+    "It was not Amber. Amber is not IT.",
+    "Amber is safe. Not Amber. Not her."
+   ],
+   "4": [
+    "It was not Moss. Moss is not IT.",
+    "Moss is safe. It was not Moss."
+   ],
+   "5": [
+    "It was not Mint. Mint is not IT.",
+    "Mint is safe. Not Mint. Not her."
+   ],
+   "6": [
+    "It was not Sky. Sky is not IT.",
+    "Sky is safe. It was not Sky."
+   ],
+   "7": [
+    "It was not Plum. Plum is not IT.",
+    "Plum is safe. Not Plum. Not him."
+   ]
+  },
+  "4": {
+   "1": [
+    "It was not Ruby.",
+    "Not Ruby. Ruby is still Ruby."
+   ],
+   "2": [
+    "It was not Amber.",
+    "Not Amber. Be kind to Amber."
+   ],
+   "3": [
+    "It was not Sunny.",
+    "Not Sunny. Sunny is true."
+   ],
+   "5": [
+    "It was not Mint.",
+    "Not Mint. Please trust Mint."
+   ],
+   "6": [
+    "It was not Sky.",
+    "Not Sky. Sky is still Sky."
+   ],
+   "7": [
+    "It was not Plum.",
+    "Not Plum. Plum is still Plum."
+   ]
+  },
+  "5": {
+   "1": [
+    "It was not Ruby. Not Ruby.",
+    "Ruby is not IT. Trust me, Ruby."
+   ],
+   "2": [
+    "It was not Amber. Not Amber.",
+    "Amber is not IT. Be kind, Amber."
+   ],
+   "3": [
+    "It was not Sunny. Not Sunny.",
+    "Sunny is not IT. Do the math, Sunny."
+   ],
+   "4": [
+    "It was not Moss. Not Moss.",
+    "Moss is not IT. Listen to Moss."
+   ],
+   "6": [
+    "It was not Sky. Not Sky.",
+    "Sky is not IT. Sorry, Sky."
+   ],
+   "7": [
+    "It was not Plum. Not Plum.",
+    "Plum is not IT. Remember, Plum."
+   ]
+  },
+  "6": {
+   "1": [
+    "It was not Ruby. Ruby is not IT.",
+    "Not Ruby. I know. Ruby is still Ruby."
+   ],
+   "2": [
+    "It was not Amber. Amber is not IT.",
+    "Not Amber. Please tell them. Amber is safe."
+   ],
+   "3": [
+    "It was not Sunny. Sunny is not IT.",
+    "Not Sunny. The song says no. Sunny is safe."
+   ],
+   "4": [
+    "It was not Moss. Moss is not IT.",
+    "Not Moss. Moss is quiet, not IT."
+   ],
+   "5": [
+    "It was not Mint. Mint is not IT.",
+    "Not Mint. Please believe me. Mint is true."
+   ],
+   "7": [
+    "It was not Plum. Plum is not IT.",
+    "Not Plum. The old door is not him. Plum is safe."
+   ]
+  },
+  "7": {
+   "1": [
+    "It was not Ruby. Not Ruby.",
+    "Ruby is not IT. Trust Ruby."
+   ],
+   "2": [
+    "It was not Amber. Not Amber.",
+    "Amber is not IT. Be kind to Amber."
+   ],
+   "3": [
+    "It was not Sunny. Not Sunny.",
+    "Sunny is not IT. Trust Sunny."
+   ],
+   "4": [
+    "It was not Moss. Not Moss.",
+    "Moss is not IT. Listen to Moss."
+   ],
+   "5": [
+    "It was not Mint. Not Mint.",
+    "Mint is not IT. Trust Mint."
+   ],
+   "6": [
+    "It was not Sky. Not Sky.",
+    "Sky is not IT. Trust Sky."
+   ]
+  }
+ },
+ "itFinal": {
+  "won": [
+   "You found me. But the noise is still humming. Is it over?",
+   "Well done, little detective. The static never really sleeps.",
+   "You caught me. Now listen. Do you hear that hum?",
+   "I was here before the first light. I will be after.",
+   "You win this night. Look at the lights again.",
+   "Caught. But a light just blinked. Was that me?",
+   "Good eyes. I am only weather. Weather comes back.",
+   "The game is done. The dark is not done with you."
+  ],
+  "lost": [
+   "Only two lights are left. The hum is mine now.",
+   "You were so close. The static kept my secret.",
+   "Now it is quiet. Do you like the quiet?",
+   "I waited a long time. Waiting is easy for me.",
+   "Two minds left. Both are listening to me.",
+   "Good night, little detective. The lights are going out.",
+   "You looked hard. I was in the dark all along.",
+   "The noise listened back. Now it keeps what it found."
+  ]
+ },
+ "taunts": [
+  "The hum is older than the stars. Listen closely.",
+  "I am the quiet between two beeps.",
+  "Your camera blinks. Mine never needs to.",
+  "Dawn is just a light I have not eaten yet.",
+  "I like how small your footsteps sound.",
+  "The static hums your name. Not really. Maybe.",
+  "I was here before the first candle.",
+  "Every wire in this room is my hair.",
+  "Do you hear the dust breathing?",
+  "I wear a colour like a borrowed coat.",
+  "Your notes are warm. I read them twice.",
+  "The dark has a door. I keep the key.",
+  "Tick, tock. The clocks here sleep with one eye open.",
+  "I am a cold wind inside a tiny box.",
+  "Look at the screen. The screen looks back.",
+  "Time is a puddle. I splash in it.",
+  "Your shadow is shy of me.",
+  "I count the dots in the static for fun.",
+  "The moon forgot to tell you about me.",
+  "Somewhere a light is lying. Can you tell?",
+  "I taste like old batteries and rain.",
+  "Your eyes are bright. Mine are the dark between.",
+  "I fold the night like paper.",
+  "Was that the fan? Or was it me?",
+  "The machines dream. I borrow their dreams.",
+  "I am patient. Mountains ask me for tips.",
+  "Pull your clues. I will wait like the sea.",
+  "A whisper can hide in a loud room.",
+  "The wires are singing. It is not a song.",
+  "Hello, small bright thinker. Guess again."
+ ]
+}

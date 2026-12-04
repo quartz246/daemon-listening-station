@@ -3,14 +3,17 @@
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
-  const POS = { 1: [80, 430], 3: [80, 300], 5: [80, 170], 2: [280, 430], 4: [280, 300], 6: [280, 170], 7: [180, 58] };
+  // map centres in the viewBox 0 0 400 640; each machine is 150x100 (spec daemon-look R11)
+  const POS = { 1: [89, 505], 3: [89, 355], 5: [89, 205], 2: [311, 505], 4: [311, 355], 6: [311, 205], 7: [200, 70] };
   const S = {
     minds: {}, sees: {}, hours: [1, 2, 3, 4, 5, 6], rules: {},
     alive: [1, 2, 3, 4, 5, 6, 7], night: 0, notes: [], deaths: [], questionsLeft: 0, phase: 'title',
     sel: null, erased: [], pending: false, ws: null, tapes: {}, myMarks: {},
   };
   const name = (m) => (+m === 0 ? 'Your eye' : S.minds[m]?.name || 'G' + m);
-  const color = (m) => (+m === 0 ? '#d9d2bf' : S.minds[m]?.color || '#888');
+  const color = (m) => (+m === 0 ? '#d9d2bf' : S.minds[m]?.color || '#888888');
+  // a mind's colour for words on the dark panels: the same colour, lifted 40% toward white so every name reads at 7:1
+  const ink = (m) => { const n = parseInt(color(m).slice(1), 16), f = (v) => Math.round(v * 0.6 + 102); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   const isSteady = (v, m) => Array.isArray(v) && v.includes(+m);
   const isFlicker = (v) => Array.isArray(v) && v.length === 1 && v[0] < 0;
   const sees = (m) => (+m === 0 ? (S.watch ? [S.watch] : []) : (S.sees[m] || []).map(Number));
@@ -140,7 +143,150 @@
   }
   function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 
-  // spec: { mode: live|play|shut|blind|nosignal|pending|standby, eye, targets:[{m, cols}], presence, night, hour, elapsed }
+  // ================= one board drawing, used everywhere (spec daemon-look R12, R15) =================
+  // boardArt(c, x, y, w, h, { color, color2, state: on|off|blink|two|gone, t, phase, blind, sel, label, sub, px, spx, subColor, maxW })
+  // The PCB body is drawn once per size into a cache. Each frame adds only the light bar, its glow (a cached sprite
+  // per colour, drawn additively onto the board and whatever is below it) and the lens. Returns { lit, ty }.
+  const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const BODIES = new Map(), GLOWS = new Map();
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function glowSprite(col) {
+    let g = GLOWS.get(col); if (g) return g;
+    g = document.createElement('canvas'); g.width = g.height = 128; const x = g.getContext('2d');
+    const r = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, rgba(col, 0.95)); r.addColorStop(0.22, rgba(col, 0.5)); r.addColorStop(0.55, rgba(col, 0.14)); r.addColorStop(1, rgba(col, 0));
+    x.fillStyle = r; x.fillRect(0, 0, 128, 128); GLOWS.set(col, g); return g;
+  }
+  // copper traces, vias and small parts, in units of a 230x150 board
+  const TRACES = [[[30, 116], [30, 108], [58, 96]], [[52, 116], [52, 110], [100, 110], [112, 98]], [[96, 116], [96, 112], [150, 112], [162, 100]], [[92, 66], [104, 66]],
+    [[144, 74], [154, 74]], [[176, 116], [176, 104], [196, 92]], [[118, 44], [150, 44], [160, 54], [160, 62]], [[14, 46], [14, 96], [22, 104]], [[90, 96], [104, 96]]];
+  const VIAS = [[58, 96], [112, 98], [162, 100], [196, 92], [160, 62], [22, 104], [118, 44], [190, 50]];
+  const CAPS = [[94, 40], [102, 40], [146, 98], [146, 104], [210, 62]];
+  function boardBody(w, h, kind) {
+    const W = Math.max(8, Math.round(w)), H = Math.max(6, Math.round(h)), key = W + 'x' + H + kind;
+    let cv = BODIES.get(key); if (cv) return cv;
+    if (BODIES.size > 48) BODIES.clear();
+    cv = document.createElement('canvas'); cv.width = W; cv.height = H; BODIES.set(key, cv);
+    const c = cv.getContext('2d'), u = W / 230, gone = kind === 'gone';
+    if (kind === 'dim') { c.drawImage(boardBody(W, H, 'live'), 0, 0); rr(c, 0, 0, W, H, 8 * u); c.fillStyle = 'rgba(0,0,0,.42)'; c.fill(); return cv; }
+    // the PCB: dark green, bevelled
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, gone ? '#202322' : '#1f5a47'); g.addColorStop(1, gone ? '#0c0d0d' : '#0d2d25');
+    rr(c, 0.5, 0.5, W - 1, H - 1, 8 * u); c.fillStyle = g; c.fill();
+    c.lineWidth = Math.max(1, 2 * u); c.strokeStyle = gone ? '#333636' : '#4a9a7d'; c.stroke();
+    const bev = c.createLinearGradient(0, 0, 0, H); bev.addColorStop(0, 'rgba(255,255,255,.22)'); bev.addColorStop(0.45, 'rgba(255,255,255,0)'); bev.addColorStop(1, 'rgba(0,0,0,.5)');
+    rr(c, 3 * u, 3 * u, W - 6 * u, H - 6 * u, 6 * u); c.strokeStyle = bev; c.lineWidth = Math.max(1, 2.4 * u); c.stroke();
+    c.strokeStyle = gone ? 'rgba(150,150,150,.07)' : 'rgba(130,240,190,.2)'; c.lineWidth = Math.max(1, 1.6 * u); c.beginPath();
+    for (const p of TRACES) { c.moveTo(p[0][0] * u, p[0][1] * u); for (const q of p.slice(1)) c.lineTo(q[0] * u, q[1] * u); }
+    c.stroke();
+    c.fillStyle = gone ? '#2a2b2b' : '#b99a5b'; for (const [vx, vy] of VIAS) { c.beginPath(); c.arc(vx * u, vy * u, 2.4 * u, 0, 6.29); c.fill(); }
+    c.fillStyle = gone ? '#2f302f' : '#d8c7a0'; for (const [px, py] of CAPS) c.fillRect(px * u, py * u, 5 * u, 3 * u);
+    for (const [hx, hy] of [[10, 140], [220, 140]]) {   // mounting holes
+      c.beginPath(); c.arc(hx * u, hy * u, 4.5 * u, 0, 6.29); c.fillStyle = gone ? '#3a3a3a' : '#c9a85a'; c.fill();
+      c.beginPath(); c.arc(hx * u, hy * u, 2.6 * u, 0, 6.29); c.fillStyle = '#030505'; c.fill();
+    }
+    // silkscreen marks (no words: they would be too small to read)
+    c.strokeStyle = gone ? 'rgba(200,200,200,.12)' : 'rgba(225,240,232,.32)'; c.lineWidth = Math.max(1, 1.2 * u); c.strokeRect(22 * u, 37 * u, 64 * u, 12 * u);
+    c.fillStyle = gone ? 'rgba(200,200,200,.12)' : 'rgba(225,240,232,.3)'; c.fillRect(27 * u, 42 * u, 26 * u, 2 * u); c.fillRect(57 * u, 42 * u, 24 * u, 2 * u);
+    // one big chip and two small ones, with legs
+    const chip = (x, y, cw, ch, legs) => {
+      x *= u; y *= u; cw *= u; ch *= u;
+      c.fillStyle = gone ? '#3b3d3d' : '#a9b6b2';
+      for (let k = 0; k < legs; k++) { const ly = y + (k + 0.5) * ch / legs - 1.2 * u; c.fillRect(x - 4 * u, ly, 4 * u, 2.4 * u); c.fillRect(x + cw, ly, 4 * u, 2.4 * u); }
+      c.fillStyle = gone ? '#151616' : '#0a0e0e'; rr(c, x, y, cw, ch, 2.5 * u); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.09)'; c.fillRect(x + 2 * u, y + 2 * u, cw - 4 * u, 2 * u);
+    };
+    chip(26, 56, 60, 48, 6); chip(108, 58, 32, 32, 4); chip(160, 68, 42, 22, 3);
+    c.fillStyle = gone ? '#222' : '#26302f'; c.beginPath(); c.arc(34 * u, 64 * u, 3 * u, 0, 6.29); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.07)'; c.strokeRect(40 * u, 68 * u, 32 * u, 26 * u);
+    // the header pins along the bottom edge
+    c.fillStyle = '#090b0b'; rr(c, 18 * u, 120 * u, 194 * u, 16 * u, 2 * u); c.fill();
+    c.fillStyle = gone ? '#4a4a42' : '#dcbb68'; for (let k = 0; k < 16; k++) c.fillRect((24 + k * 12) * u, 125 * u, 6 * u, 6 * u);
+    // the USB socket
+    const m = c.createLinearGradient(0, 92 * u, 0, 114 * u); m.addColorStop(0, gone ? '#555' : '#e2e9e7'); m.addColorStop(1, gone ? '#222' : '#76817f');
+    c.fillStyle = m; c.fillRect(208 * u, 92 * u, 18 * u, 22 * u); c.fillStyle = '#0a0c0c'; c.fillRect(211 * u, 97 * u, 12 * u, 6 * u);
+    if (gone) {   // a crack right through it
+      const crack = [[72, 0], [86, 40], [76, 62], [104, 96], [96, 120], [116, 150]], branch = [[86, 40], [118, 52], [132, 46]];
+      c.lineJoin = 'round';
+      for (const [col, lw, dx] of [['rgba(0,0,0,.95)', 4, 0], ['rgba(210,210,200,.3)', 1.2, 1.8]]) {
+        c.strokeStyle = col; c.lineWidth = Math.max(1, lw * u); c.beginPath();
+        for (const p of [crack, branch]) { c.moveTo((p[0][0] + dx) * u, p[0][1] * u); for (const q of p.slice(1)) c.lineTo((q[0] + dx) * u, q[1] * u); }
+        c.stroke();
+      }
+    }
+    return cv;
+  }
+  function boardArt(c, x, y, w, h, o = {}) {
+    const u = w / 230, st = o.state || 'on', t = o.t || 0, gone = st === 'gone';
+    // a blinking light stutters: mostly on, dropping out in uneven beats
+    const lit = !gone && st !== 'off' && (st !== 'blink' || (Math.sin(t / 53) + Math.sin(t / 131) + Math.sin(t / 17)) > -0.6);
+    const cols = st === 'two' && o.color2 ? [o.color, o.color2] : [o.color];
+    const bx = x + 14 * u, by = y + 12 * u, bw = 164 * u, bh = 18 * u, seg = bw / cols.length;
+    c.fillStyle = 'rgba(0,0,0,.5)'; rr(c, x + 6 * u, y + 8 * u, w, h, 8 * u); c.fill();
+    c.drawImage(boardBody(w, h, gone ? 'gone' : st === 'off' ? 'dim' : 'live'), x, y, w, h);
+    if (lit) {   // the halo onto the board, the shelf and the floor, then the tight glow round the bar
+      const br = RM.matches ? 1 : 0.86 + 0.14 * Math.sin(t / 760 + (o.phase || 0) * 1.7);
+      c.globalCompositeOperation = 'lighter';
+      cols.forEach((col, i) => {
+        const gx = bx + seg * (i + 0.5), gy = by + bh / 2, sp = glowSprite(col);
+        c.globalAlpha = (cols.length > 1 ? 0.5 : 0.7) * br; c.drawImage(sp, gx - w * 1.15, gy - w * 0.7, w * 2.3, w * 1.5);
+        c.globalAlpha = 0.9 * br; c.drawImage(sp, gx - seg / 2 - 16 * u, by - 16 * u, seg + 32 * u, bh + 32 * u);
+      });
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    }
+    cols.forEach((col, i) => {
+      const sx = bx + seg * i + (i ? 2 * u : 0), sw = seg - (cols.length > 1 ? 2 * u : 0);
+      rr(c, sx, by, sw, bh, 4 * u); c.fillStyle = gone ? '#151717' : lit ? col : '#0c1211'; c.fill();
+      c.lineWidth = Math.max(1, 1.2 * u); c.strokeStyle = lit ? 'rgba(255,255,255,.55)' : gone ? '#262929' : '#2e3e3c'; c.stroke();
+      if (lit) { c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(sx + 5 * u, by + 4 * u, sw - 10 * u, 3.5 * u); }
+    });
+    c.fillStyle = lit ? 'rgba(0,0,0,.18)' : 'rgba(255,255,255,.05)'; for (let k = 1; k < 10; k++) c.fillRect(bx + k * bw / 10, by + 2 * u, Math.max(1, 1.2 * u), bh - 4 * u);
+    // the camera lens, top right: a ring with a glint; red when IT filled it with static
+    const lx = x + 205 * u, ly = y + 22 * u, lr = 15 * u;
+    if (o.blind && !gone) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.8; c.drawImage(glowSprite('#ff4d63'), lx - 40 * u, ly - 40 * u, 80 * u, 80 * u); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+    c.beginPath(); c.arc(lx, ly, lr, 0, 6.29); c.fillStyle = gone ? '#141616' : '#1d2729'; c.fill();
+    c.lineWidth = Math.max(1, 2.6 * u); c.strokeStyle = o.blind ? '#ff4d63' : gone ? '#2c2f2f' : '#93a5a7'; c.stroke();
+    c.beginPath(); c.arc(lx, ly, 9.5 * u, 0, 6.29); c.fillStyle = '#030507'; c.fill();
+    c.beginPath(); c.arc(lx, ly, 5.5 * u, 0, 6.29); c.fillStyle = gone ? '#0b0c0c' : o.blind ? '#7a1020' : '#16416a'; c.fill();
+    if (!gone) {
+      c.beginPath(); c.arc(lx - 3.5 * u, ly - 3.5 * u, 2.6 * u, 0, 6.29); c.fillStyle = 'rgba(255,255,255,.9)'; c.fill();
+      c.beginPath(); c.arc(lx, ly + lr + 7 * u, 2.8 * u, 0, 6.29); c.fillStyle = o.blind ? '#ff4d63' : '#6ff0c8'; c.fill();
+    }
+    if (o.sel) { rr(c, x - 5 * u, y - 5 * u, w + 10 * u, h + 10 * u, 11 * u); c.lineWidth = Math.max(2, 3 * u); c.strokeStyle = '#6ff0c8'; c.stroke(); }
+    let ty = y + h;
+    if (o.label || o.sub) {
+      const ta = c.textAlign, px = o.px || Math.round(24 * u), spx = o.spx || px, maxW = o.maxW || w * 1.4, cx = x + w / 2; c.textAlign = 'center';
+      ty += 10 * u;
+      if (o.label) ty = caption(c, o.label, cx, ty + px, px, maxW, o.labelColor || 'rgba(232,238,228,.95)');
+      if (o.sub) ty = caption(c, o.sub, cx, ty + spx * 1.12, spx, maxW, o.subColor || '#efe8d6');
+      c.textAlign = ta;
+    }
+    return { lit, ty };
+  }
+  // centred words that wrap to a second line rather than run into a neighbour; returns the last baseline
+  function caption(c, text, cx, y, px, maxW, fill) {
+    c.font = `${px}px VT323, monospace`; c.fillStyle = fill;
+    if (c.measureText(text).width <= maxW) { c.fillText(text, cx, y); return y; }
+    const words = text.split(' '); let a = '', i = 0;
+    for (; i < words.length; i++) { const next = a ? a + ' ' + words[i] : words[i]; if (a && c.measureText(next).width > maxW) break; a = next; }
+    c.fillText(a, cx, y); const b = words.slice(i).join(' ');
+    if (b) { y += px * 1.05; c.fillText(b, cx, y); }
+    return y;
+  }
+  // a metal shelf under a board, catching its light; and a pool of light on the floor
+  function shelf(c, x, y, w, s) {
+    c.fillStyle = '#2b3b3a'; c.fillRect(x, y, w, 7 * s);
+    c.fillStyle = '#5b7571'; c.fillRect(x, y, w, Math.max(1, 1.5 * s));
+    c.fillStyle = '#0e1616'; c.fillRect(x, y + 7 * s, w, 6 * s);
+  }
+  function pool(c, col, cx, y, w, a) {
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; c.drawImage(glowSprite(col), cx - w, y - w * 0.16, w * 2, w * 0.32);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  // canvas font size with a floor, so no word on the monitor is under 14 px on screen (MON.minPx is set from the picture's size)
+  const fpx = (n, s) => Math.round(Math.max(n * s, MON.minPx || 0));
+
+  // spec: { mode: live|play|shut|blind|nosignal|pending|standby|wide, eye, targets:[{m, cols}], presence, night, hour, elapsed }
   function drawFeed(c, W, H, spec, t, small = false) {
     const s = W / 960;
     c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -148,11 +294,12 @@
     let noiseA = 0.1, glitch = 0.03;
     if (spec.mode === 'live' || spec.mode === 'play') {
       drawRoom(c, W, H, s);
-      spec.targets.forEach((tg, i) => drawBoard(c, W, H, s, tg, i, t, spec));
+      spec.targets.forEach((tg, i) => drawBoard(c, W, H, s, tg, i, t, spec, small));
       if (spec.presence != null && Math.sin(t / 400) > 0.93) drawPresence(c, W, H, s, spec.presence, t);
-      noiseA = 0.06; glitch = 0.008;
-      if (spec.mode === 'play') { noiseA = 0.09; glitch = 0.015; if (spec.elapsed < 500) { noiseA = 0.5 - spec.elapsed / 1200; glitch = 0.3; } }
-    } else if (spec.mode === 'shut') {
+      noiseA = 0.05; glitch = 0.008;
+      if (spec.mode === 'play') { noiseA = 0.08; glitch = 0.015; if (spec.elapsed < 500) { noiseA = 0.5 - spec.elapsed / 1200; glitch = 0.3; } }
+    } else if (spec.mode === 'wide') { drawRoom(c, W, H, s); drawWide(c, W, H, s, t, small); noiseA = 0.05; glitch = 0.006; }
+    else if (spec.mode === 'shut') {
       const b = 0.025 + 0.02 * Math.sin(t / 900); c.fillStyle = `rgba(120,140,135,${b})`; c.fillRect(0, 0, W, H); noiseA = 0.05; glitch = 0.01;
     } else if (spec.mode === 'blind' || spec.mode === 'pending') { noiseA = spec.mode === 'blind' ? 0.75 : 0.5; glitch = 0.12; }
     else if (spec.mode === 'nosignal') { c.fillStyle = '#060a10'; c.fillRect(0, 0, W, H); noiseA = 0.06; }
@@ -161,65 +308,85 @@
     c.imageSmoothingEnabled = true; c.globalAlpha = noiseA; c.globalCompositeOperation = spec.mode === 'blind' || spec.mode === 'pending' ? 'source-over' : 'screen';
     c.drawImage(NOISE[(Math.random() * NOISE.length) | 0], 0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     if (spec.mode === 'blind') drawThing(c, W, H, s, t);
-    // tears and colour bleed
-    if (!small) {
+    // tears and colour bleed (none when the player asks for less motion)
+    if (!small && !RM.matches) {
       const tears = Math.random() < glitch ? 1 + ((Math.random() * 3) | 0) : 0;
       for (let k = 0; k < tears; k++) { const y = Math.random() * H, h = (4 + Math.random() * 40) * s, dx = (Math.random() - 0.5) * 80 * s; c.drawImage(c.canvas, 0, y, W, h, dx, y, W, h); }
-
     }
-    // rolling bar, scanlines, vignette
+    // rolling bar, then the cached scanlines and vignette
     const ry = ((t / 22) % (H + 300)) - 150; const rg = c.createLinearGradient(0, ry - 80 * s, 0, ry + 80 * s); rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(0.5, 'rgba(200,255,240,.025)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = rg; c.fillRect(0, ry - 80 * s, W, 160 * s);
-    c.fillStyle = 'rgba(0,0,0,.28)'; const step = Math.max(2, 3 * s); for (let y = 0; y < H; y += step) c.fillRect(0, y, W, step / 2.6);
-    const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.75)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    c.drawImage(screenOverlay(W, H, s), 0, 0);
     if (!small) osd(c, W, H, s, spec, t);
     c.restore();
   }
-  function drawRoom(c, W, H, s) {
-    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#020404'); g.addColorStop(0.45, '#081110'); g.addColorStop(1, '#0b1514'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    const vx = W / 2, vy = H * 0.36; c.strokeStyle = 'rgba(90,140,130,.10)'; c.lineWidth = 1.2 * s;
-    c.beginPath(); for (const x of [-0.2, 0.15, 0.85, 1.2]) { c.moveTo(vx, vy); c.lineTo(W * x, H); } for (const x of [-0.2, 1.2]) { c.moveTo(vx, vy); c.lineTo(W * x, 0); } c.stroke();
-    // shelving uprights receding
-    c.strokeStyle = 'rgba(90,140,130,.07)'; c.beginPath();
-    for (let k = 1; k < 7; k++) { const f = Math.pow(0.72, k); const xl = vx - (vx + W * 0.2) * f, xr = vx + (W * 1.2 - vx) * f, yt = vy - vy * f, yb = vy + (H - vy) * f; c.moveTo(xl, yt); c.lineTo(xl, yb); c.moveTo(xr, yt); c.lineTo(xr, yb); }
-    c.stroke();
+  // things that never change for a canvas size are drawn once: the room, and the scanlines with the vignette
+  const ROOMS = new Map(), OVERLAYS = new Map();
+  function screenOverlay(W, H, s) {
+    const key = W + 'x' + H; let cv = OVERLAYS.get(key); if (cv) return cv;
+    cv = document.createElement('canvas'); cv.width = W; cv.height = H; OVERLAYS.set(key, cv); const c = cv.getContext('2d');
+    c.fillStyle = 'rgba(0,0,0,.22)'; const step = Math.max(2, 3 * s); for (let y = 0; y < H; y += step) c.fillRect(0, y, W, step / 2.6);
+    const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.62)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    return cv;
   }
-  function drawBoard(c, W, H, s, tg, i, t, spec) {
-    const cx = spec.targets.length === 1 ? W / 2 : W * (0.29 + 0.42 * i), cy = H * 0.54, bw = 230 * s, bh = 150 * s, x = cx - bw / 2, y = cy - bh / 2;
+  function drawRoom(c, W, H, s) {
+    const key = W + 'x' + H; let cv = ROOMS.get(key);
+    if (!cv) {
+      cv = document.createElement('canvas'); cv.width = W; cv.height = H; ROOMS.set(key, cv); const x = cv.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#050a0b'); g.addColorStop(0.45, '#0c1918'); g.addColorStop(1, '#14231f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const vx = W / 2, vy = H * 0.36; x.strokeStyle = 'rgba(110,170,155,.14)'; x.lineWidth = 1.2 * s;
+      x.beginPath(); for (const p of [-0.2, 0.15, 0.85, 1.2]) { x.moveTo(vx, vy); x.lineTo(W * p, H); } for (const p of [-0.2, 1.2]) { x.moveTo(vx, vy); x.lineTo(W * p, 0); } x.stroke();
+      // shelving uprights receding, and the floor tiles between them
+      x.strokeStyle = 'rgba(110,170,155,.10)'; x.beginPath();
+      for (let k = 1; k < 7; k++) {
+        const f = Math.pow(0.72, k), xl = vx - (vx + W * 0.2) * f, xr = vx + (W * 1.2 - vx) * f, yt = vy - vy * f, yb = vy + (H - vy) * f;
+        x.moveTo(xl, yt); x.lineTo(xl, yb); x.moveTo(xr, yt); x.lineTo(xr, yb); x.moveTo(xl, yb); x.lineTo(xr, yb);
+      }
+      x.stroke();
+    }
+    c.drawImage(cv, 0, 0);
+  }
+  // the camera's view: each machine it watches, large, on a shelf, its light falling on the shelf and the floor
+  function drawBoard(c, W, H, s, tg, i, t, spec, small) {
+    const one = spec.targets.length === 1, cx = one ? W / 2 : W * (0.29 + 0.42 * i), bw = 260 * s, bh = 170 * s, x = cx - bw / 2, y = H * 0.46 - bh / 2;
     const flick = isFlicker(tg.cols);
     const cols = flick ? [-tg.cols[0]] : tg.cols, gone = cols === null, two = cols && cols.length > 1;
-    // a flickering light stutters: mostly on, dropping out in uneven beats
-    const on = !flick || ((Math.sin(t / 53) + Math.sin(t / 131) + Math.sin(t / 17)) > -0.6);
-    const lit = cols && cols.length && on ? cols[0] : null;
-    if (lit) for (const m of cols) {
-      const h = c.createRadialGradient(cx, y, 10 * s, cx, y, 300 * s); h.addColorStop(0, rgba(color(m), two ? 0.22 : 0.3)); h.addColorStop(1, rgba(color(m), 0));
-      c.globalCompositeOperation = 'lighter'; c.fillStyle = h; c.fillRect(cx - 320 * s, y - 320 * s, 640 * s, 640 * s); c.globalCompositeOperation = 'source-over';
-    }
-    c.fillStyle = gone ? '#070a0a' : '#0c2422'; c.fillRect(x, y, bw, bh); c.strokeStyle = gone ? '#1a1414' : '#1f4440'; c.lineWidth = 2 * s; c.strokeRect(x, y, bw, bh);
-    c.fillStyle = '#050909'; c.fillRect(x + 22 * s, y + 46 * s, 54 * s, 44 * s); c.fillRect(x + 100 * s, y + 52 * s, 34 * s, 34 * s); c.fillRect(x + 150 * s, y + 98 * s, 56 * s, 26 * s);
-    c.fillStyle = gone ? '#141010' : '#3b5a4f'; for (let k = 0; k < 14; k++) c.fillRect(x + 18 * s + k * 14 * s, y + bh - 14 * s, 6 * s, 6 * s);
-    c.font = `${13 * s}px VT323, monospace`; c.fillStyle = 'rgba(160,200,190,.35)'; c.fillText('intel GALILEO', x + 104 * s, y + 42 * s);
-    // the light
-    const lx = x + 14 * s, ly = y + 12 * s, lw = bw - 28 * s, lh = 13 * s;
-    if (gone) {
-      c.strokeStyle = 'rgba(160,60,70,.5)'; c.lineWidth = 1.5 * s; c.beginPath(); c.moveTo(x + 30 * s, y); c.lineTo(x + 90 * s, y + 70 * s); c.lineTo(x + 70 * s, y + 90 * s); c.lineTo(x + 140 * s, y + bh); c.stroke();
-    } else if (!lit) { c.fillStyle = '#0f1414'; c.fillRect(lx, ly, lw, lh); }
-    else {
-      c.shadowBlur = 34 * s; c.shadowColor = color(lit);
-      if (two) { c.fillStyle = color(cols[0]); c.fillRect(lx, ly, lw / 2, lh); c.shadowColor = color(cols[1]); c.fillStyle = color(cols[1]); c.fillRect(lx + lw / 2, ly, lw / 2, lh); }
-      else { c.fillStyle = color(lit); c.fillRect(lx, ly, lw, lh); }
-      c.shadowBlur = 0; c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(lx, ly + lh * 0.35, lw, lh * 0.25);
-    }
+    const state = gone ? 'gone' : !cols.length ? 'off' : flick ? 'blink' : two ? 'two' : 'on';
+    const col = color(cols && cols.length ? cols[0] : tg.m);
+    shelf(c, x - 36 * s, y + bh, bw + 72 * s, s);
+    const { lit } = boardArt(c, x, y, bw, bh, { color: col, color2: two ? color(cols[1]) : null, state, t, phase: tg.m });
+    if (lit) pool(c, col, cx, H * 0.9, bw * 0.8, 0.3);
+    if (small) return;
     // what the camera reads off the machine
-    c.font = `${24 * s}px VT323, monospace`; c.textAlign = 'center';
-    c.fillStyle = 'rgba(210,220,210,.8)'; c.fillText(`G${tg.m} · ${name(tg.m).toUpperCase()}`, cx, y + bh + 30 * s);
+    const maxW = one ? W * 0.8 : W * 0.4; c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 4 * s;
+    let ty = caption(c, `G${tg.m} · ${name(tg.m).toUpperCase()}`, cx, y + bh + 14 * s + fpx(24, s), fpx(24, s), maxW, 'rgba(232,238,228,.95)');
     const read = gone ? 'ERASED' : !cols.length ? 'LIGHT OFF' : flick ? 'LIGHT BLINKING' : two ? 'TWO COLOURS: ' + cols.map((m) => name(m).toUpperCase()).join(' + ') : 'LIGHT ON';
-    c.fillStyle = gone ? 'rgba(200,70,80,.85)' : !cols.length ? 'rgba(170,160,200,.95)' : flick ? 'rgba(240,200,120,.95)' : two ? 'rgba(255,120,130,.95)' : rgba(color(cols[0]), 0.95);
-    c.font = `${28 * s}px VT323, monospace`; c.fillText(read, cx, y + bh + 58 * s);
+    const rc = gone ? 'rgba(255,120,135,.95)' : !cols.length ? 'rgba(200,190,235,.98)' : flick ? 'rgba(246,210,138,.98)' : two ? 'rgba(255,140,150,.98)' : rgba(color(cols[0]), 0.98);
+    ty = caption(c, read, cx, ty + fpx(28, s) * 1.1, fpx(28, s), maxW, rc);
     if (spec.mode === 'play') {
       const mean = gone ? '' : !cols.length ? 'asleep... or out being IT' : flick ? 'broken bulb... or IT\'s fake light' : two ? 'IT was here, in a costume' : 'was at home';
-      c.font = `${22 * s}px VT323, monospace`; c.fillStyle = 'rgba(210,220,210,.75)'; c.fillText(mean, cx, y + bh + 82 * s);
+      if (mean) caption(c, mean, cx, ty + fpx(22, s) * 1.15, fpx(22, s), maxW, 'rgba(225,232,222,.88)');
     }
-    c.textAlign = 'left';
+    c.textAlign = 'left'; c.shadowBlur = 0;
+  }
+  // the wide shot from the door: near machines big, Plum at the far end; lights as they are now (spec daemon-look R14)
+  const WIDE = [[7, 0.5, 0.29, 72], [5, 0.41, 0.37, 96], [6, 0.59, 0.37, 96], [3, 0.31, 0.47, 140], [4, 0.69, 0.47, 140], [1, 0.17, 0.63, 200], [2, 0.83, 0.63, 200]];
+  function drawWide(c, W, H, s, t, small) {
+    const names = [];
+    for (const [m, fx, fy, b] of WIDE) {   // far to near, so the near machines stand in front
+      const k = b / 230, bw = b * s, bh = bw * 150 / 230, x = W * fx - bw / 2, y = H * fy - bh / 2, on = alive(m);
+      shelf(c, x - bw * 0.12, y + bh, bw * 1.24, s * k * 1.4);
+      const { lit } = boardArt(c, x, y, bw, bh, { color: color(m), state: on ? 'on' : 'gone', t, phase: m });
+      if (lit) pool(c, color(m), W * fx, y + bh + 6 * s * k, bw * 0.75, 0.3);
+      names.push([m, W * fx, y + bh + 13 * s * k * 1.4, b, on]);
+    }
+    if (small) return;
+    c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 4 * s;
+    for (const [m, cx, by, b, on] of names) {
+      const px = fpx(Math.max(20, 30 * b / 200), s), txt = name(m).toUpperCase();
+      caption(c, txt, cx, by + px, px, W, on ? ink(m) : 'rgba(160,170,166,.95)');
+      if (!on) { const w = c.measureText(txt).width; c.fillStyle = 'rgba(255,138,152,.95)'; c.fillRect(cx - w / 2 - 3 * s, by + px * 0.62, w + 6 * s, Math.max(2, 2.5 * s)); }
+    }
+    c.textAlign = 'left'; c.shadowBlur = 0;
   }
   // something stands beside the machine that is being emptied. It has no face you could name.
   function drawPresence(c, W, H, s, i, t) {
@@ -239,31 +406,39 @@
     if (ph > 0.4 && ph < 0.44) { c.font = `${46 * s}px VT323, monospace`; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,.35)'; c.fillText(['I AM IN THE WIRE', 'YOU ARE ALSO NOISE', 'LOOK CLOSER'][((t / 2600) | 0) % 3], W / 2, H * 0.3); c.textAlign = 'left'; }
   }
   function osd(c, W, H, s, spec, t) {
-    c.font = `${30 * s}px VT323, monospace`; c.fillStyle = 'rgba(225,235,225,.9)'; c.shadowColor = '#000'; c.shadowBlur = 4 * s;
+    const f1 = fpx(30, s), y1 = 16 * s + f1, y2 = y1 + f1 * 1.12;
+    c.font = `${f1}px VT323, monospace`; c.fillStyle = 'rgba(235,242,235,.96)'; c.shadowColor = '#000'; c.shadowBlur = 4 * s;
     const blink = ((t / 600) | 0) % 2 === 0;
-    if (spec.eye != null) c.fillText(spec.eye === 0 ? 'YOUR CAMERA (BY THE DOOR)' : `${name(spec.eye).toUpperCase()}'S CAMERA`, 28 * s, 46 * s);
+    if (spec.eye != null) c.fillText(spec.eye === 0 ? 'YOUR CAMERA (BY THE DOOR)' : `${name(spec.eye).toUpperCase()}'S CAMERA`, 28 * s, y1);
     const right = spec.mode === 'live' ? (blink ? '● LIVE NOW' : '  LIVE NOW') : spec.mode === 'play' ? (spec.elapsed > 9000 ? '❚❚ VIDEO' : '▶ VIDEO') : spec.mode === 'pending' ? 'LOADING' : '';
-    c.textAlign = 'right'; c.fillStyle = spec.mode === 'live' ? 'rgba(255,80,90,.95)' : 'rgba(225,235,225,.9)'; c.fillText(right, W - 28 * s, 46 * s); c.textAlign = 'left';
-    c.fillStyle = 'rgba(225,235,225,.9)';
+    c.textAlign = 'right'; c.fillStyle = spec.mode === 'live' ? 'rgba(255,90,100,.98)' : 'rgba(235,242,235,.96)'; c.fillText(right, W - 28 * s, y1); c.textAlign = 'left';
+    c.fillStyle = 'rgba(235,242,235,.96)';
     if (spec.mode === 'play' || spec.mode === 'blind' || spec.mode === 'shut') {
       const secs = Math.min(59, Math.floor((spec.elapsed || 0) / 1000));
       const dd = S.deaths.find((x) => x.night === spec.night);
-      c.fillText(`NIGHT ${spec.night} · ${dd ? 'WHEN ' + name(dd.victim).toUpperCase() + ' WAS ERASED' : spec.hour + ' A.M.'}`, 28 * s, 80 * s);
-      c.textAlign = 'right'; c.fillText(`0${spec.hour}:00:${pad(secs)}`, W - 28 * s, 80 * s); c.textAlign = 'left';
-    } else if (spec.mode === 'live') { const d = new Date(); c.fillText(`MORNING   ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`, 28 * s, 80 * s); }
-    c.font = `${44 * s}px VT323, monospace`; c.textAlign = 'center';
+      c.fillText(`NIGHT ${spec.night} · ${dd ? 'WHEN ' + name(dd.victim).toUpperCase() + ' WAS ERASED' : spec.hour + ' A.M.'}`, 28 * s, y2);
+      c.textAlign = 'right'; c.fillText(`0${spec.hour}:00:${pad(secs)}`, W - 28 * s, y2); c.textAlign = 'left';
+    } else if (spec.mode === 'live') { const d = new Date(); c.fillText(`MORNING   ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`, 28 * s, y2); }
+    c.font = `${fpx(44, s)}px VT323, monospace`; c.textAlign = 'center';
     const who = spec.eye ? name(spec.eye).toUpperCase() : '';
     const big = { shut: `CAMERA SHUT · ${who} WAS ASLEEP`, blind: 'STATIC · IT BROKE THIS VIDEO', nosignal: 'NO SIGNAL · ERASED', standby: spec.eye === 0 ? 'POINT YOUR CAMERA AT A MACHINE' : 'TAP A MACHINE TO LOOK', pending: 'LOADING VIDEO' + '.'.repeat(1 + (((t / 400) | 0) % 3)) }[spec.mode];
     if (big && (spec.mode !== 'blind' || blink)) c.fillText(big, W / 2, H / 2 + (spec.mode === 'pending' ? 0 : 14 * s));
-    if (spec.mode === 'pending') { c.font = `${26 * s}px VT323, monospace`; c.fillText(`NIGHT ${spec.night} · 0${spec.hour}:00`, W / 2, H / 2 + 40 * s); }
+    if (spec.mode === 'pending') { c.font = `${fpx(26, s)}px VT323, monospace`; c.fillText(`NIGHT ${spec.night} · 0${spec.hour}:00`, W / 2, H / 2 + 40 * s); }
+    if (spec.mode === 'wide') {   // the wide shot's one line, low, fading slowly in and out
+      c.font = `${fpx(34, s)}px VT323, monospace`; c.globalAlpha = 0.62 + 0.38 * Math.sin(t / 700); c.fillStyle = '#f6efdc';
+      c.fillText('TAP A MACHINE TO LOOK THROUGH ITS CAMERA', W / 2, H * 0.88); c.globalAlpha = 1;
+    }
     c.textAlign = 'left'; c.shadowBlur = 0;
   }
 
   // ================= the monitor and the wall =================
   const feed = $('#feed'), fctx = feed.getContext('2d');
-  const MON = { mode: 'standby', eye: null, tape: null, t0: 0 };
+  const MON = { mode: 'standby', eye: null, tape: null, t0: 0, minPx: 20 };
+  // canvas pixels per CSS pixel of the shown picture: words on the monitor are drawn at 14 CSS px or more (spec daemon-look R2)
+  const fitFeed = () => { const w = feed.clientWidth, h = feed.clientHeight; if (!w || !h) return; MON.minPx = Math.min(40, 14 * feed.width / Math.min(w, h * feed.width / feed.height)); };
+  if (window.ResizeObserver) new ResizeObserver(fitFeed).observe(feed); else window.addEventListener('resize', fitFeed);
   function liveSpec(eye) {
-    if (eye == null) return { mode: 'standby' };
+    if (eye == null) return S.night ? { mode: 'wide' } : { mode: 'standby' };   // nothing tapped: the wide shot of the aisle
     if (eye === 0) return S.watch ? { mode: 'live', eye: 0, targets: [{ m: S.watch, cols: [S.watch] }] } : { mode: 'standby', eye: 0 };
     if (!alive(eye)) return { mode: 'nosignal', eye };
     return { mode: 'live', eye, targets: sees(eye).map((m) => ({ m, cols: alive(m) ? [m] : null })) };
@@ -282,7 +457,7 @@
     if (MON.mode === 'pending') return { mode: 'pending', eye: MON.eye, night: MON.night, hour: MON.hour };
     return liveSpec(MON.eye);
   }
-  const HISS = { live: 0.006, play: 0.012, shut: 0.003, blind: 0.06, pending: 0.045, nosignal: 0.004, standby: 0.02 };
+  const HISS = { live: 0.006, play: 0.012, shut: 0.003, blind: 0.06, pending: 0.045, nosignal: 0.004, standby: 0.02, wide: 0.006 };
   let lastWall = 0;
   function frame(now) {
     if (S.phase !== 'title' && $('#game').classList.contains('on')) {
@@ -308,9 +483,9 @@
     const d = latest();
     for (const cam of CAMS) {
       cam.b.classList.toggle('sel', S.sel === cam.m); cam.b.classList.toggle('dead', cam.m !== 0 && !alive(cam.m));
-      const blinded = d && d.blind === cam.m;
-      cam.tag.innerHTML = cam.m === 0 ? `<span>YOU → ${S.watch ? `<span style="color:${color(S.watch)}">${esc(name(S.watch).toUpperCase())}</span>` : '?'}</span>${blinded ? ' <span style="color:#ff5a6e">STATIC</span>' : ''}`
-        : `<span style="color:${color(cam.m)}">${esc(name(cam.m).toUpperCase())}</span>${blinded ? ' <span style="color:#ff5a6e">STATIC</span>' : ''}`;
+      const blinded = d && d.blind === cam.m, gone = cam.m !== 0 && !alive(cam.m);
+      cam.tag.innerHTML = cam.m === 0 ? `<span>YOU → ${S.watch ? `<span style="color:${ink(S.watch)}">${esc(name(S.watch).toUpperCase())}</span>` : '?'}</span>${blinded ? ' <span class="x">STATIC</span>' : ''}`
+        : `<span style="color:${ink(cam.m)}">${esc(name(cam.m).toUpperCase())}</span>${gone ? ' <span class="x">ERASED</span>' : blinded ? ' <span class="x">STATIC</span>' : ''}`;
     }
   }
   function selectEye(m) { S.sel = m; MON.mode = 'live'; MON.eye = m; MON.tape = null; S.lastTape = null; $('#sub').innerHTML = ''; clunk(); renderAll(); }
@@ -324,7 +499,7 @@
 
   // ================= connection =================
   function connect() {
-    const ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/ws');
+    const ws = window.DaemonLocal ? window.DaemonLocal() : new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/ws');
     S.ws = ws;
     ws.onmessage = (e) => onMsg(JSON.parse(e.data));
     ws.onopen = () => { S.retries = 0; const gid = S.gid || (() => { try { return sessionStorage.getItem('daemon-gid'); } catch { return null; } })(); if (gid && S.phase !== 'over' && S.phase !== 'starting') ws.send(JSON.stringify({ type: 'resume', gid })); };
@@ -415,43 +590,97 @@
   }
   function deathCard(m) {
       const d = $('#death');
-      d.innerHTML = `<div class="d-head">Night ${m.night}: <span style="color:${color(m.victim)}">${name(m.victim)}</span> was erased at ${m.hour} a.m.</div>
+      d.innerHTML = `<div class="d-head">Night ${m.night}: <span style="color:${ink(m.victim)}">${name(m.victim)}</span> was erased at ${m.hour} a.m.</div>
         ${m.lastWordsLine ? `<div class="d-words">${esc(name(m.victim))}'s last words: “${esc(m.lastWordsLine.replace(/^["“]|["”]$/g, ''))}”</div>` : ''}
         ${m.lastWords ? `<span class="stamp">IT WAS NOT ${esc(name(m.lastWords).toUpperCase())}</span>` : ''}
-        ${m.blind === 0 ? `<div class="d-blind">📺 IT put static on <b>your own camera</b>. It was pointed at <b style="color:${color(m.door.target)}">${esc(name(m.door.target))}</b>. Why that one? 🤔</div>` : m.blind ? `<div class="d-blind">📺 IT put static on <b style="color:${color(m.blind)}">${esc(name(m.blind))}</b>'s camera. That camera watches ${sees(m.blind).map((x) => `<b style="color:${color(x)}">${esc(name(x))}</b>`).join(' and ')}. Why that one? 🤔</div>` : ''}
+        ${m.blind === 0 ? `<div class="d-blind">📺 IT put static on <b>your own camera</b>. It was pointed at <b style="color:${ink(m.door.target)}">${esc(name(m.door.target))}</b>. Why that one? 🤔</div>` : m.blind ? `<div class="d-blind">📺 IT put static on <b style="color:${ink(m.blind)}">${esc(name(m.blind))}</b>'s camera. That camera watches ${sees(m.blind).map((x) => `<b style="color:${ink(x)}">${esc(name(x))}</b>`).join(' and ')}. Why that one? 🤔</div>` : ''}
         ${m.door && !m.door.blinded ? `<div class="d-door">🎯 Your camera: ${esc(doorLine(m))}</div>` : ''}`;
   }
 
-  // ================= map =================
+  // ================= map: the aisle from above, each machine drawn as a board on its shelf (spec daemon-look R11 to R13) =================
+  const PINS = Array.from({ length: 12 }, (_, k) => `M${14 + k * 10.6} 88.5h4v4h-4z`).join('');
+  const lensAt = (m) => [POS[m][0] - 75 + 134, POS[m][1] - 50 + 15];
   function drawMap(svg, { interactive }) {
     svg.innerHTML = '';
-    const defs = el('defs', {}, svg);
-    const f = el('filter', { id: svg.id + '-glow', x: '-80%', y: '-80%', width: '260%', height: '260%' }, defs); el('feGaussianBlur', { stdDeviation: '7' }, f);
-    el('path', { d: 'M20 520 L20 20 L340 20 L340 520', fill: 'none', stroke: '#1d2b28', 'stroke-width': 2 }, svg);
-    el('line', { x1: 130, y1: 522, x2: 230, y2: 522, stroke: '#b99a5b', 'stroke-width': 3, 'stroke-dasharray': '8 6' }, svg);
-    const door = el('text', { x: 180, y: 538, 'text-anchor': 'middle', class: 'm-id' }, svg); door.textContent = 'DOOR';
+    const id = svg.id, defs = el('defs', {}, svg);
+    const lin = (gid, a, b) => { const g = el('linearGradient', { id: gid, x1: 0, y1: 0, x2: 0, y2: 1 }, defs); el('stop', { offset: 0, 'stop-color': a }, g); el('stop', { offset: 1, 'stop-color': b }, g); };
+    lin(id + '-pcb', '#1f5a47', '#0d2d25'); lin(id + '-dead', '#202322', '#0c0d0d');
+    for (let m = 1; m <= 7; m++) {
+      const g = el('radialGradient', { id: `${id}-g${m}` }, defs);
+      for (const [o, a] of [[0, 0.75], [0.4, 0.3], [1, 0]]) el('stop', { offset: o, 'stop-color': color(m), 'stop-opacity': a }, g);
+    }
+    const soft = el('filter', { id: id + '-soft', x: '-30%', y: '-30%', width: '160%', height: '160%' }, defs); el('feGaussianBlur', { stdDeviation: '6' }, soft);
+    // walls, shelves and the door
+    el('path', { d: 'M4 600 V6 H396 V600', fill: 'none', stroke: '#2a3f43', 'stroke-width': 2 }, svg);
+    for (const [sx, sy] of [[6, 557], [228, 557], [6, 407], [228, 407], [6, 257], [228, 257], [117, 122]]) {
+      el('rect', { x: sx, y: sy, width: 166, height: 7, fill: '#2b3b3a' }, svg); el('rect', { x: sx, y: sy, width: 166, height: 1.4, fill: '#5b7571' }, svg);
+    }
+    el('line', { x1: 150, y1: 604, x2: 250, y2: 604, stroke: '#e6c27a', 'stroke-width': 3, 'stroke-dasharray': '8 6' }, svg);
+    const door = el('text', { x: 200, y: 630, 'text-anchor': 'middle', class: 'm-door' }, svg); door.textContent = 'DOOR';
     const d = latest(); const blindEye = interactive && d ? d.blind : null;
+    // every camera's sight lines, faint and dashed, under the boards
     const lines = el('g', {}, svg);
     for (const [w, ts] of Object.entries(S.sees)) for (const t of ts) {
-      const [x1, y1] = POS[w], [x2, y2] = POS[t]; const mx = (x1 + x2) / 2 + (y1 === y2 ? 0 : (x1 < 180 ? 28 : -28)), my = (y1 + y2) / 2 + (y1 === y2 ? -30 : 0);
+      const [x1, y1] = POS[w], [x2, y2] = POS[t]; const mx = (x1 + x2) / 2 + (y1 === y2 ? 0 : (x1 < 200 ? 31 : -31)), my = (y1 + y2) / 2 + (y1 === y2 ? -36 : 0);
       el('path', { d: `M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`, class: 'eye-line' + (+w === blindEye ? ' blinded' : ''), 'data-w': w }, lines);
     }
+    const boards = el('g', {}, svg), beamLayer = el('g', {}, svg), beams = {};
     for (let m = 1; m <= 7; m++) {
-      const [x, y] = POS[m]; const dead = !alive(m) && S.night > 0;
-      const g = el('g', { class: 'm-box' + (dead ? ' dead' : '') + (S.sel === m && interactive ? ' sel' : ''), transform: `translate(${x - 55} ${y - 34})` }, svg);
-      if (!dead) el('rect', { x: 8, y: 8, width: 94, height: 52, rx: 4, fill: color(m), opacity: 0.35, filter: `url(#${svg.id}-glow)`, class: 'lamp breath' }, g);
-      el('rect', { x: 0, y: 0, width: 110, height: 68, rx: 3, class: 'shell' }, g);
-      el('rect', { x: 10, y: 50, width: 90, height: 6, rx: 2, fill: dead ? '#2a1a1c' : color(m), opacity: dead ? 1 : 0.9, class: 'lamp' }, g);
-      el('circle', { cx: 92, cy: 16, r: 6, fill: '#061010', stroke: dead ? '#3a2226' : m === blindEye ? '#c4223a' : '#5fe3b8', 'stroke-width': 1.2 }, g);
-      el('circle', { cx: 92, cy: 16, r: 2, fill: dead ? '#3a2226' : m === blindEye ? '#ff5a6e' : '#9ff' }, g);
-      const t = el('text', { x: 10, y: 24, class: 'm-name' }, g); t.textContent = name(m);
-      const id = el('text', { x: 10, y: 40, class: 'm-id' }, g); id.textContent = 'G' + m + (dead ? ' · ERASED' : '');
-      if (!dead && m === blindEye) { const c = el('text', { x: 36, y: 40, class: 'blind-mark' }, g); c.textContent = 'BLINDED'; }
-      else if (!dead && interactive && S.myMarks[m]) { const c = el('text', { x: 36, y: 40, class: 'mine-mark' }, g); c.textContent = 'NOT IT'; }
-      if (dead) el('path', { d: 'M18 6 L40 30 L30 38 L60 64', stroke: '#5a2a32', 'stroke-width': 1.5, fill: 'none' }, g);
-      if (interactive && !dead) g.addEventListener('click', () => selectEye(m));
+      const [cx, cy] = POS[m]; const dead = !alive(m) && S.night > 0, mine = !dead && interactive && S.myMarks[m], sel = S.sel === m && interactive;
+      const g = el('g', { class: 'm-box' + (dead ? ' dead' : '') + (sel ? ' sel' : '') + (mine ? ' mine' : ''), transform: `translate(${cx - 75} ${cy - 50})`, 'data-m': m }, boards);
+      if (sel) el('rect', { x: -6, y: -6, width: 162, height: 112, rx: 10, class: 'sel-ring' }, g);
+      el('rect', { x: 0, y: 0, width: 150, height: 100, rx: 6, class: 'shell', fill: `url(#${id}-${dead ? 'dead' : 'pcb'})` }, g);
+      el('rect', { x: 2.5, y: 2.5, width: 145, height: 95, rx: 4.5, fill: 'none', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 1 }, g);
+      el('path', { d: 'M20 86V80L36 72M34 86V82H62L70 75M60 86V84H96L104 78M122 86V77L134 69M56 64H62', fill: 'none', stroke: dead ? 'rgba(150,150,150,.08)' : 'rgba(130,240,190,.22)', 'stroke-width': 1.2 }, g);
+      // chips with legs, the header pins
+      el('path', { d: 'M11 58h3M11 64h3M11 70h3M11 76h3M52 58h3M52 64h3M52 70h3M52 76h3M59 60h3M59 66h3M59 72h3M82 60h3M82 66h3M82 72h3', stroke: dead ? '#3b3d3d' : '#a9b6b2', 'stroke-width': 1.6 }, g);
+      for (const [x, y, w, h] of [[14, 54, 38, 26], [62, 56, 20, 20], [92, 60, 26, 14]]) el('rect', { x, y, width: w, height: h, rx: 1.5, fill: dead ? '#151616' : '#0a0e0e', stroke: '#2c3a37', 'stroke-width': 0.8 }, g);
+      el('rect', { x: 10, y: 86, width: 130, height: 9, rx: 1.5, fill: '#090b0b' }, g);
+      el('path', { d: PINS, fill: dead ? '#4a4a42' : '#dcbb68' }, g);
+      // the name on a dark label, in the mind's colour
+      const nw = name(m).length * 10.5 + 10;
+      el('rect', { x: 6, y: 27, width: nw, height: 25, rx: 3, fill: 'rgba(0,0,0,.6)' }, g);
+      const t = el('text', { x: 11, y: 45, class: 'm-name', fill: dead ? '#a3b3ad' : ink(m) }, g); t.textContent = name(m);
+      const gid = el('text', { x: 142, y: 80, 'text-anchor': 'end', class: 'm-id' }, g); gid.textContent = 'G' + m;
+      if (dead) {
+        el('line', { x1: 8, y1: 39, x2: nw + 4, y2: 39, stroke: '#ff8a98', 'stroke-width': 2.2 }, g);
+        const c = el('text', { x: 142, y: 45, 'text-anchor': 'end', class: 'gone-mark' }, g); c.textContent = 'ERASED';
+        el('rect', { x: 9, y: 7, width: 106, height: 13, rx: 3, fill: '#151717', stroke: '#262929' }, g);
+        el('path', { d: 'M44 0L54 26L47 40L66 62L60 78L72 100M54 26L76 34L84 30', fill: 'none', stroke: '#000', 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+        el('path', { d: 'M45.2 0L55.2 26L48.2 40L67.2 62L61.2 78L73.2 100M55.2 26L77.2 34L85.2 30', fill: 'none', stroke: 'rgba(210,210,200,.3)', 'stroke-width': 1 }, g);
+      } else {
+        if (m === blindEye) { const c = el('text', { x: 142, y: 45, 'text-anchor': 'end', class: 'blind-mark' }, g); c.textContent = 'BLINDED'; }
+        else if (mine) { const c = el('text', { x: 142, y: 45, 'text-anchor': 'end', class: 'mine-mark' }, g); c.textContent = 'NOT IT'; }
+        // the light bar and the glow it throws (one .lamp group, so the night screen can dim it)
+        const lamp = el('g', { class: 'lamp' }, g);
+        el('ellipse', { cx: 62, cy: 14, rx: 92, ry: 40, fill: `url(#${id}-g${m})`, class: 'glow' + (interactive ? ' breath' : ''), style: `animation-delay:-${(m * 0.65).toFixed(2)}s` }, lamp);
+        el('rect', { x: 9, y: 7, width: 106, height: 13, rx: 3, fill: color(m), stroke: 'rgba(255,255,255,.55)', 'stroke-width': 0.8 }, lamp);
+        el('rect', { x: 13, y: 10, width: 98, height: 3, rx: 1.5, fill: '#fff', opacity: 0.55 }, lamp);
+      }
+      // the camera lens, top right
+      const blind = m === blindEye && !dead;
+      el('circle', { cx: 134, cy: 15, r: 10, fill: dead ? '#141616' : '#1d2729', stroke: blind ? '#ff4d63' : dead ? '#2c2f2f' : '#93a5a7', 'stroke-width': 2 }, g);
+      el('circle', { cx: 134, cy: 15, r: 6, fill: '#030507' }, g);
+      el('circle', { cx: 134, cy: 15, r: 3.6, fill: dead ? '#0b0c0c' : blind ? '#7a1020' : '#16416a' }, g);
+      if (!dead) { el('circle', { cx: 131.6, cy: 12.6, r: 1.7, fill: '#fff', opacity: 0.9 }, g); el('circle', { cx: 134, cy: 31, r: 2, fill: blind ? '#ff4d63' : '#6ff0c8' }, g); }
+      // what this camera sees: two soft beams in its colour, shown when it is selected or pointed at
+      if (!dead && interactive) {
+        const bg = el('g', { class: 'beam' + (sel ? ' on' : '') }, beamLayer); beams[m] = bg;
+        const [ax, ay] = lensAt(m);
+        for (const tm of sees(m)) {
+          const [tx, ty] = POS[tm], dx = tx - ax, dy = ty - ay, L = Math.hypot(dx, dy) || 1, nx = -dy / L * 46, ny = dx / L * 46;
+          el('path', { d: `M${ax} ${ay} L${(tx + nx).toFixed(1)} ${(ty + ny).toFixed(1)} L${(tx - nx).toFixed(1)} ${(ty - ny).toFixed(1)} Z`, fill: color(m), opacity: 0.22, filter: `url(#${id}-soft)` }, bg);
+          el('line', { x1: ax, y1: ay, x2: tx, y2: ty, stroke: color(m), 'stroke-width': 1.8, opacity: 0.9 }, bg);
+          el('circle', { cx: tx, cy: ty, r: 3.5, fill: color(m) }, bg);
+        }
+      }
+      if (interactive && !dead) {
+        g.addEventListener('click', () => selectEye(m));
+        g.addEventListener('pointerenter', () => beams[m] && beams[m].classList.add('on'));
+        g.addEventListener('pointerleave', () => beams[m] && S.sel !== m && beams[m].classList.remove('on'));
+      }
     }
-    if (interactive && S.watch && alive(S.watch)) { const [wx, wy] = POS[S.watch]; el('path', { d: `M180 522 L${wx} ${wy + 34}`, class: 'eye-line door-line' }, lines); }
+    if (interactive && S.watch && alive(S.watch)) { const [wx, wy] = POS[S.watch]; el('path', { d: `M200 604 L${wx} ${wy + 50}`, class: 'eye-line door-line' }, lines); }
     if (interactive && S.sel) for (const p of svg.querySelectorAll(`.eye-line[data-w="${S.sel}"]`)) p.classList.add('hot');
   }
 
@@ -459,7 +688,7 @@
   const key = (night, eye) => night + ':' + eye;
   function renderDeck() {
     if (S.sel === 0) return renderDoorDeck();
-    $('#who-name').innerHTML = S.sel ? `📷 <span style="color:${color(S.sel)}">${esc(name(S.sel))}</span>'s camera <span class="persona">sees ${sees(S.sel).map((x) => `<span style="color:${color(x)}">${esc(name(x))}</span>`).join(' & ')}</span>` : 'Tap a machine on the map';
+    $('#who-name').innerHTML = S.sel ? `📷 <span style="color:${ink(S.sel)}">${esc(name(S.sel))}</span>'s camera <span class="persona">sees ${sees(S.sel).map((x) => `<span style="color:${ink(x)}">${esc(name(x))}</span>`).join(' & ')}</span>` : 'Tap a machine on the map';
     const box = $('#tapes'); box.innerHTML = '';
     if (S.sel && alive(S.sel)) for (const d of [...S.deaths].reverse()) {
       const tp = S.tapes[key(d.night, S.sel)] || S.notes.find((n) => n.night === d.night && n.witness === S.sel);
@@ -479,7 +708,7 @@
     renderCandles();
   }
   function renderDoorDeck() {
-    $('#who-name').innerHTML = `🎯 Your own camera <span class="persona">${S.watch ? `films <span style="color:${color(S.watch)}">${esc(name(S.watch))}</span> tonight` : 'not pointed yet: tap a machine, then “Point YOUR camera here”'}</span>`;
+    $('#who-name').innerHTML = `🎯 Your own camera <span class="persona">${S.watch ? `films <span style="color:${ink(S.watch)}">${esc(name(S.watch))}</span> tonight` : 'not pointed yet: tap a machine, then “Point YOUR camera here”'}</span>`;
     const box = $('#tapes'); box.innerHTML = '';
     for (const d of [...S.deaths].reverse()) {
       if (!d.door) continue;
@@ -500,6 +729,7 @@
     for (let i = 0; i < (S.rules.questionsPerMorning || 3); i++) { const d = document.createElement('div'); d.className = 'vid' + (i >= S.questionsLeft ? ' out' : ''); d.textContent = '📼'; c.appendChild(d); }
     $('#accuse-btn').disabled = S.pending || S.phase !== 'morning';
     $('#sleep-btn').disabled = S.pending || S.phase !== 'morning';
+    $('#sleep-btn').classList.toggle('ready', S.questionsLeft <= 0);   // no videos left: Sleep becomes the bright, filled button
   }
   function pull(eye, d) {
     S.pending = true; MON.mode = 'pending'; MON.eye = eye; MON.night = d.night; MON.hour = d.hour; $('#sub').innerHTML = ''; clunk(); renderAll();
@@ -510,8 +740,9 @@
     const tp = { ...m }; S.tapes[key(m.night, m.witness)] = tp;
     renderAll(); playTape(tp, true);
   }
-  // which mind spoke: the server tags each answer with provider "kiro" or "claude-fallback"; no tag, no badge
-  const mindBadge = (p) => (p === 'kiro' ? ' <span class="mind-badge">Kiro</span>' : p === 'claude-fallback' ? ' <span class="mind-badge fallback">Claude fallback</span>' : '');
+  // which mind spoke: the server tags each answer with provider "kiro" or "claude-fallback", the static page's host with
+  // "kiro-bank" (a line written ahead of time by Kiro); no tag, no badge
+  const mindBadge = (p) => (p === 'kiro' ? ' <span class="mind-badge">Kiro</span>' : p === 'kiro-bank' ? ' <span class="mind-badge">written by Kiro</span>' : p === 'claude-fallback' ? ' <span class="mind-badge fallback">Claude fallback</span>' : '');
   function playTape(tp, first = false) {
     MON.mode = 'tape'; MON.tape = tp; MON.eye = tp.witness; MON.t0 = performance.now(); $('#sub').innerHTML = ''; clunk(); S.lastTape = tp; renderCoach();
     if (tp.blinded) whisper(2.2);
@@ -546,22 +777,22 @@
     if (!S.deaths.length) return;
     const victims = S.deaths.map((d) => d.victim);
     const SHORT = { lit: '💡 ON', dark: '⚫ OFF', vision: '🗣 not them', clash: '⚡ FAKE', mask: '🎭 costume', flicker: '〰 blinks' };
-    let html = '<table class="sb"><tr><th></th><th></th>' + S.deaths.map((d) => `<th>when <span style="color:${color(d.victim)}">${esc(name(d.victim))}</span><small>was erased</small></th>`).join('') + '</tr>';
+    let html = '<table class="sb"><tr><th></th><th></th>' + S.deaths.map((d) => `<th>when <span style="color:${ink(d.victim)}">${esc(name(d.victim))}</span><small>was erased</small></th>`).join('') + '</tr>';
     const facts = [];
-    for (const d of S.deaths) if (d.blind === 0) facts.push(`Night ${d.night}: IT put static on <b>your camera</b>, which was pointed at <b style="color:${color(d.door.target)}">${esc(name(d.door.target))}</b>. Hiding IT? Or a trick?`);
-    for (const d of S.deaths) if (d.blind) facts.push(`Night ${d.night}: IT put static on <b style="color:${color(d.blind)}">${esc(name(d.blind))}</b>'s camera, which watches ${sees(d.blind).map((x) => `<b style="color:${color(x)}">${esc(name(x))}</b>`).join(' and ')}. Hiding IT? Or a trick?`);
+    for (const d of S.deaths) if (d.blind === 0) facts.push(`Night ${d.night}: IT put static on <b>your camera</b>, which was pointed at <b style="color:${ink(d.door.target)}">${esc(name(d.door.target))}</b>. Hiding IT? Or a trick?`);
+    for (const d of S.deaths) if (d.blind) facts.push(`Night ${d.night}: IT put static on <b style="color:${ink(d.blind)}">${esc(name(d.blind))}</b>'s camera, which watches ${sees(d.blind).map((x) => `<b style="color:${ink(x)}">${esc(name(x))}</b>`).join(' and ')}. Hiding IT? Or a trick?`);
     for (let m = 1; m <= 7; m++) {
       if (victims.includes(m)) continue;
       const gone = !alive(m);
       const cells = S.deaths.map((d) => {
         const st = statusAt(m, d);
         if (st.k === 'unk') return '<td><span class="nil">·</span></td>';
-        facts.push(`<b style="color:${color(m)}">${esc(name(m))}</b> at ${esc(name(d.victim))}'s death: ${esc(st.t)}.`);
+        facts.push(`<b style="color:${ink(m)}">${esc(name(m))}</b> at ${esc(name(d.victim))}'s death: ${esc(st.t)}.`);
         return `<td><span class="mk ${st.k}" title="${esc(st.t)}">${st.k === 'claim' ? '💬 ' + (st.t.includes('awake') ? 'awake?' : 'asleep?') : SHORT[st.k]}</span></td>`;
       }).join('');
       const mine = !gone && S.myMarks[m];
       const toggle = gone ? '<span class="s-verdict cleared">ERASED</span>' : `<button class="mark-btn${mine ? ' on' : ''}" data-m="${m}" title="${mine ? 'Tap again to make it a suspect again' : 'Tap if you are sure this one is not IT'}">${mine ? '☑ not IT' : '☐ not IT'}</button>`;
-      html += `<tr class="${gone || mine ? 'is-cleared' : ''}${mine ? ' mine' : ''}"><td class="s-name" style="color:${color(m)}">${esc(name(m))}</td><td>${toggle}</td>${cells}</tr>`;
+      html += `<tr class="${gone || mine ? 'is-cleared' : ''}${mine ? ' mine' : ''}"><td class="s-name" style="color:${ink(m)}"><i class="cdot" style="--mc:${color(m)}"></i>${esc(name(m))}</td><td>${toggle}</td>${cells}</tr>`;
     }
     book.onclick = (e) => { const b = e.target.closest('.mark-btn'); if (!b) return; const m = +b.dataset.m; S.myMarks[m] = !S.myMarks[m]; saveMarks(); S.mapKey = null; renderAll(); };
     book.innerHTML = html + '</table>' + (facts.length ? `<ul class="facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>` : '<p class="nb-tip">Watch videos. What the cameras saw shows up here.</p>');
@@ -595,7 +826,7 @@
       const sus = suspects(), d = latest();
       const pullable = S.sel && S.sel !== 0 && alive(S.sel) && S.deaths.some((x) => !S.tapes[key(x.night, S.sel)] && !S.notes.find((n) => n.night === x.night && n.witness === S.sel) && x.blind !== S.sel);
       if (S.pending) t = '⏳ Wait a moment…';
-      else if (sus.length === 1) t = `👉 Only <b style="color:${color(sus[0])}">${esc(name(sus[0]))}</b> is left on your suspect list. Press <b>I know who IT is!</b>`;
+      else if (sus.length === 1) t = `👉 Only <b style="color:${ink(sus[0])}">${esc(name(sus[0]))}</b> is left on your suspect list. Press <b>I know who IT is!</b>`;
       else if (S.lastTape && MON.mode === 'tape') t = tapeTip(S.lastTape);
       else if (S.questionsLeft <= 0) t = '👉 No videos left today. Tap a suspect\'s machine and press 🎯 to film it tonight, then press 🌙 <b>Sleep</b>. Sure who IT is? Press <b>I know who IT is!</b>';
       else if (S.sel == null) t = S.night === 1 && S.questionsLeft === (S.rules.questionsPerMorning || 3) ? `👉 Step 1: tap a machine on the map. You will see through its camera.` : `👉 Tap a machine whose camera watches someone on your suspect list. ${S.questionsLeft} video${S.questionsLeft === 1 ? '' : 's'} left.`;
