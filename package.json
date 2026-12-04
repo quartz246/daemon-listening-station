@@ -1,0 +1,4 @@
+{ "name": "daemon-listening-station", "version": "0.1.0", "type": "module", "license": "MIT",
+  "description": "DAEMON: a detective game on resurrected Intel Galileo boards; one board hides IT, a Kiro agent that lies.",
+  "scripts": { "start": "node server/mystery-server.js", "test": "node --test test/*.test.js" },
+  "dependencies": { "ws": "^8.18.0" } }
