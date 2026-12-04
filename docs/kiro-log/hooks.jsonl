@@ -154,3 +154,10 @@
 {"at":"2026-12-04T03:19:18.529Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
 {"at":"2026-12-04T03:19:21.448Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
 {"at":"2026-12-04T03:19:37.409Z","hook":"stop","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T08:39:54.619Z","hook":"agentSpawn","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T08:39:58.287Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T08:40:03.557Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T08:40:03.645Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T08:40:07.849Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T08:40:14.122Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T08:40:23.826Z","hook":"stop","tool":"","decision":"fired","reason":"logged before the hook command"}

@@ -47,3 +47,7 @@ test('app.js opens the websocket at /ws on location.host', () => {
   assert.match(m[1], /'wss'/);
   assert.doesNotMatch(m[1], /location\.pathname|\.\.\//);
 });
+
+test('index.html does not say Claude or Sonnet powers the minds', () => {
+  for (const bad of ['Claude', 'Sonnet']) assert.ok(!html.includes(bad), `index.html contains "${bad}"`);
+});

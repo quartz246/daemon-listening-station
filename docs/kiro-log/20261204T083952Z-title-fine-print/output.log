@@ -1,0 +1,38 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[warn] failed to set effort 'high': model 'claude-opus-5.5' offers no effort levels
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The title page now says "the minds are Kiro agents", and a new test checks that `web/index.html` never mentions Claude or Sonnet. `npm test` passes: 126 of 126 tests, 0 failed, 0 skipped.
+
+**Changes**
+- `web/index.html` line 35 now reads: `Prototype · seven simulated Galileo machines · the minds are Kiro agents · headphones`. **Measured.**
+- `test/page.test.js` has a new test at the end, "index.html does not say Claude or Sonnet powers the minds". I put it in this existing file, which already holds the static checks for `web/`. **Measured:** it ran and passed.
+- No other files were touched. Nothing was restarted.
+
+**Checks**
+- The rest of `web/` has no other text saying Claude or Sonnet powers the minds. The only other match is the provider badge in `web/app.js` (lines 513–514), which shows "Claude fallback" only when the server reports `claude-fallback`. You said that stays, so I left it. **Measured.**
+- The new test would have failed on the old page, because the committed `web/index.html` contains the old wording once. **Inferred:** I didn't run the test against the old file.
+- The new text is on the live page: **not checked**. The public hub (daemon-solo) serves files from `web/`, so it may need a reload or restart by the people or ops to show it. I didn't restart it, as instructed.
+
+**Process notes**
+- I found no task for this fix in `.kiro/specs/*/tasks.md`, so nothing was ticked. Steering says to write a small spec in that case, but you limited the change to these two files, so I didn't add one. A line under the daemon-page spec could record it if you want.
+- Changes from other sessions (`.gitignore`, `KIRO.md`, `README.md`, `docs/`) were left alone.

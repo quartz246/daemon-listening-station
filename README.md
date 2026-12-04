@@ -42,7 +42,7 @@ npm test
 This runs `node --test test/*.test.js`. `test/mystery.test.js` checks the rules: the cameras, the mask, last words, the 3 questions, IT's lies, the tricks, the door camera, and a fairness check over 2000 random games (IT stays findable in more than 95% of them). `test/guard.test.js` checks the builder's hooks.
 
 ## History
-DAEMON was built inside the Serenade for the Abandoned repo, https://github.com/quartz246/serenade-for-the-abandoned, in commits 22d49f8 to ed508c9 (Nov 23 to Dec 1 2026). It was split into this repo in commit 126139f with its rules engine, tests, AI layer, server and page as they were, plus the Kiro build tools.
+DAEMON was built inside the Serenade for the Abandoned repo, https://github.com/quartz246/serenade-for-the-abandoned, in commits 22d49f8 to ed508c9 (Nov 30 to Dec 1 2026). It was split into this repo in commit 126139f with its rules engine, tests, AI layer, server and page as they were, plus the Kiro build tools.
 
 An earlier version of DAEMON had a different game: a Kiro ghost that moved between boards by writing spells, token by token, driven over ACP. Its agent, steering, fairness spec and hook are kept for reference, unchanged and not loaded, in `archive/daemon-ghost-kiro/`, with its README at `archive/README-daemon-ghost.md`.
 

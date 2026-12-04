@@ -6,7 +6,7 @@ Labels: **[measured]** = read from a file in this repo or a command run on Dec 3
 
 | When | Who | What |
 |---|---|---|
-| Nov 23 – Dec 1 2026 | the team, with Claude Code | Wrote the game in the Serenade for the Abandoned repo, commits `22d49f8..ed508c9`: rules engine, its tests, page, server, and an AI layer that called `claude -p`. Source: commit `126139f`'s message and the README [measured]. The commits themselves are not in this repo [not checked]. |
+| Nov 30 – Dec 1 2026 | the team, with Claude Code | Wrote the game in the Serenade for the Abandoned repo, commits `22d49f8..ed508c9`: rules engine, its tests, page, server, and an AI layer that called `claude -p`. Source: commit `126139f`'s message and the README [measured]. The commits themselves are not in this repo [not checked]. |
 | Dec 3, 20:01 | the team | Commit `126139f` split DAEMON into this repo, with the builder agent, `build-with-kiro.md`, `tools/hooks/guard.cjs` and `tools/kiro-task.sh` [measured]. |
 | Dec 3, 20:02 – 20:08 | Kiro CLI 3.8.1, `builder` agent | Rebuilt the AI layer as Kiro agents and made the repo stand alone in 5 headless builds (`docs/kiro-log/`) [measured]. 4 started in parallel within 5 s and took 144–336 s; the 5th (daemon-guardtest, 37 s) started at 20:08, after they ended [measured]. |
 | Dec 3, 20:08 – 20:12 | daemon-it, daemon-board | The live proof below [measured]. |
