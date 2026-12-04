@@ -93,6 +93,9 @@ h1 { font-family: var(--sc); font-weight: 400; font-size: clamp(40px, min(11vh, 
 .sub { position: absolute; left: 6%; right: 6%; bottom: 7%; text-align: center; font-family: var(--serif); font-size: clamp(15px, 1.6vw, 21px); line-height: 1.35; text-shadow: 0 0 6px #000, 0 0 2px #000, 0 1px 0 #000; transition: opacity .6s; pointer-events: none; }
 .sub b { font-family: var(--vt); font-weight: 400; letter-spacing: .1em; margin-right: .4em; }
 .sub:empty { opacity: 0; }
+.mind-badge { display: inline-block; vertical-align: .15em; margin-left: .5em; padding: 0 .4em; border: 1px solid #2a3c38; border-radius: 2px; font-family: var(--vt); font-size: 12px; letter-spacing: .08em; color: var(--dim); opacity: .7; text-shadow: none; }
+.mind-badge.fallback { border-style: dashed; }
+.minds-foot { text-align: center; color: #56625d; font-family: var(--type); font-size: 12px; padding: 6px 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
 .deck { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) auto; gap: 8px 14px; align-items: center; background: var(--panel); border: 1px solid var(--line); padding: 8px 12px; }
 .deck-who { font-size: 16px; } .deck-who .persona { color: var(--dim); font-size: 14px; }
 .tapes { display: flex; gap: 6px; flex-wrap: wrap; }

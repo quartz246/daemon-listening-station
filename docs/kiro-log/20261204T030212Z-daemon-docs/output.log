@@ -1,0 +1,141 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Survey repo layout and git state
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] List all tracked and untracked files
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: List all tracked and untracked files
+[tool] Read the rules engine
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read the rules engine tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read AI layer and server
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read other Kiro task prompts and hook log
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read archived Kiro ghost files
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read runner, sim, guard and license headers
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Find suspects board and reveal in page
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read suspects board and end/reveal code
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run baseline tests and inspect page and commit
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Show the two failing tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check tts env vars and builder agent
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Create spec folders
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Verify runner outputs and guard rules
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check guard block reasons and summary contents
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Tick tasks, run tests, check changed files
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check the parallel Kiro agent work matches README
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+I wrote the daemon-docs spec, the daemon-game spec, `product.md`, `tech.md` and `README.md`, and ticked all six daemon-docs tasks. The full test run still has 2 failures, both in `test/guard.test.js` and outside these files.
+
+**What I wrote**
+- **`.kiro/specs/daemon-docs/`**: requirements, design and tasks for this job.
+- **`.kiro/specs/daemon-game/requirements.md`**: 43 one-line EARS requirements covering everything you listed. Each one names its proof as a line in `test/mystery.test.js` or `server/mystery.js`. Lines in the server and page files are cited by function name, because other sessions were editing those files at the same time.
+- **`.kiro/specs/daemon-game/design.md` and `tasks.md`**: tasks 1–14 are ticked with commit 126139f. Tasks 15–19 are left open; they are gaps I found, listed below.
+- **`.kiro/steering/product.md` and `tech.md`**: both load into every agent automatically, like `build-with-kiro.md`.
+- **`README.md`**: has every section you asked for. The history section points to `archive/daemon-ghost-kiro/` and `archive/README-daemon-ghost.md` by path only. Those files are not moved or changed.
+
+**Results**
+- **Tests (measured):** `node --test test/*.test.js` ran 117 tests: 115 pass, 2 fail.
+  - "builder.json wires the hooks…" fails because `.kiro/agents/builder.json` was already modified when this session started.
+  - "the three .kiro/hooks files…" fails because `.kiro/hooks/` does not exist.
+  - The same 2 failed before I wrote anything. Neither file is one I was allowed to touch.
+- **Files changed (measured):** I changed only the allowed files. The other changes in `git status` (server, page, agent files, new tests) come from the parallel daemon-server, daemon-kiro-agents and daemon-page sessions.
+- **README matches that parallel work (measured, at the time I checked):** the server defaults to port 8290, and `daemon-it.json` and `daemon-board.json` exist with `"tools": []`. `mystery-ai.js` calls `kiro-cli`, logs to `data/ai_calls.jsonl` and labels Claude calls `claude-fallback`. `daemon-board` also speaks IT's answers aloud, and the README says so.
+- **README claims about the tools (measured from the code):** I read what `tools/kiro-task.sh` writes and what `tools/hooks/guard.cjs` blocks. My first draft wrongly said the guard blocks reading secrets. It only redacts them from its log, and I fixed the line.
+
+**Gaps I found (measured, not fixed, since they need code or test changes)**
+- `server/mystery.js:20` cites `tools/fair_sim.mjs`, which is not in the repo.
+- `tools/mystery_sim.py` simulates an older rule set with a different camera layout, so it does not check the current rules.
+- The test at `test/mystery.test.js:10` says "layout is not a ring" in its name but never checks it.
+- No test covers naps, keeping IT's identity out of public messages, or the end-of-game reveal.
+
+**Not checked**
+- I did not start the server or play the game, so `npm start` and the page at http://localhost:8290/ are untested by me.
+- Whether the "seven simulated Galileo machines" notice is still on the page after the daemon-page edits.
+- That the GitHub URL and the commit range 22d49f8 to ed508c9 are correct. I copied both from your task.
+
+Nothing needs restarting or deploying for these document-only changes.

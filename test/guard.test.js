@@ -189,20 +189,15 @@ test('post: kit/board, serenade.md and heart.js each pick their test set', () =>
 });
 
 test('builder.json wires the hooks and keeps the fast suite on stop', () => {
+  // This repo's builder.json lists hooks as an array of { trigger, matcher, action: { command } }.
   const a = JSON.parse(fs.readFileSync(path.join(ROOT, '.kiro', 'agents', 'builder.json'), 'utf8'));
-  assert.deepStrictEqual(Object.keys(a.hooks).sort(), ['agentSpawn', 'postToolUse', 'preToolUse', 'stop']);
-  assert.strictEqual(a.hooks.preToolUse[0].matcher, 'shell');
-  assert.match(a.hooks.preToolUse[0].command, /tools\/hooks\/guard\.cjs/);
-  assert.match(a.hooks.postToolUse[0].command, /guard\.cjs post/);
-  assert.match(a.hooks.stop[0].command, /node --test test\/\*\.test\.js/);
-});
-
-test('the three .kiro/hooks files say they are unrun Kiro IDE hooks', () => {
-  const dir = path.join(ROOT, '.kiro', 'hooks');
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.kiro.hook'));
-  assert.strictEqual(files.length, 3);
-  for (const f of files) {
-    const h = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-    assert.match(h.description, /Kiro IDE hook.*never (been )?run/i, f);
-  }
+  assert.ok(Array.isArray(a.hooks), 'hooks is an array');
+  const by = (t) => a.hooks.filter((h) => h.trigger === t);
+  assert.deepStrictEqual([...new Set(a.hooks.map((h) => h.trigger))].sort(), ['agentSpawn', 'postToolUse', 'preToolUse', 'stop']);
+  const pre = by('preToolUse').find((h) => h.matcher === 'shell');
+  assert.ok(pre, 'a preToolUse hook matches shell');
+  assert.strictEqual(pre.action.type, 'command');
+  assert.match(pre.action.command, /^node tools\/hooks\/guard\.cjs$/);
+  assert.ok(by('postToolUse').some((h) => /guard\.cjs post/.test(h.action.command)), 'postToolUse runs guard.cjs post');
+  assert.ok(by('stop').some((h) => /node --test test\/\*\.test\.js/.test(h.action.command)), 'stop runs the fast suite');
 });

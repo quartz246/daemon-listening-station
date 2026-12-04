@@ -1,0 +1,4 @@
+test/guard.test.js was copied from the Serenade repo, and 2 of its tests check Serenade-only files, so they fail here (measured):
+- "builder.json wires the hooks and keeps the fast suite on stop" (line 191): this repo's .kiro/agents/builder.json hook layout differs.
+- "the three .kiro/hooks files say they are unrun Kiro IDE hooks" (line 200): there is no .kiro/hooks folder here.
+Fix them for THIS repo. Adapt test 91 to this repo's builder.json; read the file and check that the preToolUse guard and the fast stop suite are wired. If they are not wired, wire them in builder.json (preToolUse shell → node tools/hooks/guard.cjs; stop → node --test test/*.test.js), and keep `kiro-cli agent validate --path .kiro/agents/builder.json` passing. Delete test 92, since there are no IDE hooks here. Keep every guard rule test. Run node --test test/*.test.js; all must pass. Touch only test/guard.test.js and .kiro/agents/builder.json.

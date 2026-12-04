@@ -1,0 +1,90 @@
+[agent] Upgraded /home/warehousemega/kaggle/kiroween/daemon-game/.kiro/agents/builder.json to the V3 format; the original is saved as /home/warehousemega/kaggle/kiroween/daemon-game/.kiro/agents/builder.json.bak
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Survey repo layout and status
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read the server file
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Inspect web assets, tests, tts and env use
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check Node version, AI offline mode, baseline tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Show the two baseline test failures
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Create the spec directory
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Rewrite server head and upgrade handler
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Rewrite server head and upgrade handler
+[tool] Review server diff and syntax
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run the new server test
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Exercise byte-range logic on a copy
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Range handling works. Now the full suite and the tick.
+[tool] Tick tasks and run the full test suite
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+`server/mystery-server.js` now runs on its own, and the new `test/server.test.js` passes. The full suite has 2 failures, both in `guard.test.js`, and both were already failing before I changed anything.
+
+**What changed**
+- **Spec:** `.kiro/specs/daemon-server/` now has `requirements.md` (14 EARS requirements), `design.md` and `tasks.md`. All 6 tasks are ticked.
+- **Serenade parts removed:** the `heart-server.js` and `kit-server.js` imports, `attachHeart`/`attachKit`, their HTTP hooks and the `/heart/ws` upgrade are gone. Upgrades to any path other than `/ws` are now closed.
+- **Port and address:** PORT defaults to 8290 and the server binds 127.0.0.1.
+- **Static files:** the server read from `web/mystery/`, a Serenade layout that doesn't exist here. It now serves `web/` at `/`, and the path-traversal check is kept.
+- **Audio and video:** one helper now sends Content-Length for every file and handles byte ranges for audio and video. The `/tts/<id>` voice audio uses it too, so it also gets Content-Length and ranges, which it had none of before.
+- **Unchanged:** `/status`, the game messages, `tts.js`, saved games in `data/live_games`, and the logs under `data/`.
+- **New test:** it picks a free port between 20001 and 60000 and starts the server with `MYSTERY_AI=test`, `TTS=off` and no OpenAI key. It checks:
+  - `GET /` returns 200 with DAEMON in the title.
+  - `/style.css` has a Content-Length that matches its body.
+  - Three path-traversal attempts don't return the file.
+  - `/ws` accepts a connection and sends `hello`.
+  - `/heart/ws` is refused.
+
+  Then it stops the server.
+
+**Results**
+- **Measured:** `node --test test/server.test.js` passes 6 of 6.
+- **Measured:** `node --test test/*.test.js` gives 117 tests, 115 pass, 2 fail. The failures are guard tests 91 and 92: `builder.json` hook wiring, and the missing `.kiro/hooks/` folder. Both failed before my change; they are outside my files and I left them alone.
+- **Measured:** I ran a copy of the byte-range helper in a temp folder (since deleted). Ranges `2-4`, `7-` and `-3` gave 206 with the correct bytes. `20-` gave 416 with `bytes */10`. A bare `-` gave a normal 200, and text files ignore ranges. No audio or video file exists in `web/`, so the real server's range handling was not tested end to end.
+- **Inferred:** the new test would fail against the old server, because it could not import `heart-server.js`. I did not run that.
+- **Not checked:** a real game in a browser, the TTS audio route with real voices, and the Claude mode (I only ran `MYSTERY_AI=test`). I didn't restart any service, and none of 8190/8193/8195/8302/8303 was used.
+
+**Things to know**
+- **Measured:** running the server creates empty `data/live_games/` and `data/tts_cache/` folders, which are gitignored. I left them because the server needs them.
+- **Measured:** another session is editing `web/`, `.kiro/agents/`, `.kiro/steering/daemon.md` and `test/page.test.js` at the same time. I didn't touch any of them.
+- **Inferred:** `server/mystery-ai.js` still calls the `claude` CLI for IT's decisions. That may conflict with the rule that Kiro powers every AI decision. It is outside this task's files, so it needs its own spec.
+- **Not checked:** nothing needs restarting or deploying for this change, unless some deployment runs this file and expects port 8190.

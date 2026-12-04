@@ -510,10 +510,12 @@
     const tp = { ...m }; S.tapes[key(m.night, m.witness)] = tp;
     renderAll(); playTape(tp, true);
   }
+  // which mind spoke: the server tags each answer with provider "kiro" or "claude-fallback"; no tag, no badge
+  const mindBadge = (p) => (p === 'kiro' ? ' <span class="mind-badge">Kiro</span>' : p === 'claude-fallback' ? ' <span class="mind-badge fallback">Claude fallback</span>' : '');
   function playTape(tp, first = false) {
     MON.mode = 'tape'; MON.tape = tp; MON.eye = tp.witness; MON.t0 = performance.now(); $('#sub').innerHTML = ''; clunk(); S.lastTape = tp; renderCoach();
     if (tp.blinded) whisper(2.2);
-    setTimeout(() => { if (MON.tape !== tp) return; if (tp.line) $('#sub').innerHTML = `<b style="color:${color(tp.witness)}">${esc(name(tp.witness).toUpperCase())}</b>${esc(tp.line)}`; if (first) chime(); if (tp.voice) playVoice(tp.voice); }, 900);
+    setTimeout(() => { if (MON.tape !== tp) return; if (tp.line) $('#sub').innerHTML = `<b style="color:${color(tp.witness)}">${esc(name(tp.witness).toUpperCase())}</b>${esc(tp.line)}${mindBadge(tp.provider)}`; if (first) chime(); if (tp.voice) playVoice(tp.voice); }, 900);
   }
 
   // ================= suspects =================

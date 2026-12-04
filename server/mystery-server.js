@@ -1,4 +1,5 @@
-// DAEMON mystery server: one game per player (max MAX_GAMES at once). env: PORT (8190), MYSTERY_AI=test for no LLM.
+// DAEMON mystery server: one game per player (max MAX_GAMES at once). Serves web/ at / and the game on /ws.
+// env: PORT (8290, bound to 127.0.0.1), MAX_GAMES (4), MYSTERY_AI=test for no LLM.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -8,41 +9,41 @@ import { WebSocketServer } from 'ws';
 import { Mystery, MINDS, SEES, HOURS, RULES, UNLOCK } from './mystery.js';
 import { killerPlan, killerLie, speak, lastWordsLine, itFinal, PERSONAS } from './mystery-ai.js';
 import { register, audioFor, ttsOn } from './tts.js';
-import { attachHeart } from './heart-server.js';
-import { attachKit } from './kit-server.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const WEB = join(ROOT, 'web/mystery/');
+const WEB = join(ROOT, 'web/');
 const LOG = join(ROOT, 'data/mystery_games.jsonl');
 const EVLOG = join(ROOT, 'data/mystery_events.jsonl');   // every event of every game, with the hidden truth, for debugging
 mkdirSync(join(ROOT, 'data'), { recursive: true });
-const PORT = +process.env.PORT || 8190;
+const PORT = +process.env.PORT || 8290;
 const MAX_GAMES = +process.env.MAX_GAMES || 4;
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.json': 'application/json' };
+// Send a whole buffer with Content-Length. Audio and video also honour Range (bytes=a-b, a-, -n):
+// phones (Safari) only play video/long audio served in ranges; without them long mp3s stop early.
+function sendMedia(req, res, body, ct, cache) {
+  const media = ct.startsWith('video/') || ct.startsWith('audio/');
+  const rg = media && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (rg && (rg[1] || rg[2])) {
+    const a = rg[1] ? +rg[1] : Math.max(0, body.length - +rg[2]), b = rg[1] && rg[2] ? Math.min(+rg[2], body.length - 1) : body.length - 1;
+    if (a > b || a >= body.length) { res.writeHead(416, { 'content-range': `bytes */${body.length}` }); return res.end(); }
+    res.writeHead(206, { 'content-type': ct, 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${body.length}`, 'content-length': b - a + 1, 'cache-control': cache });
+    return res.end(body.subarray(a, b + 1));
+  }
+  res.writeHead(200, { 'content-type': media ? ct : ct + '; charset=utf-8', ...(media && { 'accept-ranges': 'bytes' }), 'content-length': body.length, 'cache-control': cache });
+  res.end(body);
+}
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
-  if (await serenade.http(req, res, url)) return;
-  if (await kit.http(req, res, url)) return;
   if (url.pathname === '/status') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(status())); }
   const tm = /^\/tts\/([0-9a-f]{24})$/.exec(url.pathname);
   if (tm) {
-    try { const buf = await audioFor(tm[1]); if (!buf) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': buf.slice(0, 4).toString() === 'RIFF' ? 'audio/wav' : 'audio/mpeg', 'cache-control': 'public, max-age=86400' }); return res.end(buf); }
+    try { const buf = await audioFor(tm[1]); if (!buf) { res.writeHead(404); return res.end(); } return sendMedia(req, res, buf, buf.subarray(0, 4).toString() === 'RIFF' ? 'audio/wav' : 'audio/mpeg', 'public, max-age=86400'); }
     catch { res.writeHead(500); return res.end(); }
   }
   const p = normalize(join(WEB, url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname));
   if (!p.startsWith(WEB)) { res.writeHead(403); return res.end(); }
-  try {
-    const body = await readFile(p), ct = types[extname(p)] || 'application/octet-stream';
-    const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-    if (rg && (ct.startsWith('video/') || ct.startsWith('audio/'))) {   // phones (Safari) only play video/long audio served in ranges; without them long mp3s stop early
-      const a = rg[1] ? +rg[1] : Math.max(0, body.length - +rg[2]), b = rg[1] && rg[2] ? Math.min(+rg[2], body.length - 1) : body.length - 1;
-      if (a > b || a >= body.length) { res.writeHead(416, { 'content-range': `bytes */${body.length}` }); return res.end(); }
-      res.writeHead(206, { 'content-type': ct, 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${body.length}`, 'content-length': b - a + 1, 'cache-control': 'no-store, max-age=0' });
-      return res.end(body.subarray(a, b + 1));
-    }
-    res.writeHead(200, { 'content-type': ct.startsWith('video/') || ct.startsWith('audio/') ? ct : ct + '; charset=utf-8', 'accept-ranges': 'bytes', 'content-length': body.length, 'cache-control': 'no-store, max-age=0' }); res.end(body);
-  }
+  try { sendMedia(req, res, await readFile(p), types[extname(p)] || 'application/octet-stream', 'no-store, max-age=0'); }
   catch { if (!extname(url.pathname) && !url.pathname.endsWith('/')) { res.writeHead(301, { location: url.pathname + '/' }); return res.end(); } res.writeHead(404); res.end('not found'); }
 });
 
@@ -74,13 +75,10 @@ setInterval(() => { for (const [k, x] of SESS) if (!x.connected && Date.now() - 
 export const status = () => ({ active: active().length, connected: [...SESS.values()].filter((x) => x.connected && x.g.phase !== 'over').length });
 
 const wss = new WebSocketServer({ noServer: true });
-// two websocket endpoints on one port: the mystery game (/ws) and the Serenade music box (/heart/ws)
-const serenade = attachHeart();
-const kit = attachKit({ say: (text) => serenade.say && serenade.say(text, 'kit', 'kit') });
+// one websocket endpoint: the mystery game (/ws); every other upgrade is refused
 server.on('upgrade', (req, socket, head) => {
   const p = req.url.split('?')[0];
   if (p === '/ws') return wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
-  if (p === '/heart/ws') return serenade.handleUpgrade(req, socket, head);
   socket.destroy();
 });
 wss.on('connection', (ws) => {

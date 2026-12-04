@@ -1,0 +1,21 @@
+# daemon-game — tasks
+Ticked tasks exist in commit 126139f (the split from the Serenade repo, where they were built Nov 23 - Dec 1 2026). Open tasks are test gaps found while writing this spec; they add tests only and must not change the rules in `server/mystery.js`.
+- [x] 1. Seven minds, one hidden IT, eyes that each watch 2 machines (G1, G2, G4, G5). 126139f
+- [x] 2. Six-hour nights; plan validation and fallback plan (G6-G9). 126139f
+- [x] 3. Lights each hour: IT dark at the kill hour, victim plus mask, victim gone after (G10-G12). 126139f
+- [x] 4. One nap hour per innocent per night (G13). 126139f
+- [x] 5. Erasure, lose at 2 minds left (G14, G15). 126139f
+- [x] 6. Last words clear one living innocent, never IT (G16, G17). 126139f
+- [x] 7. Three questions a morning; innocents tell the truth (G18-G20). 126139f
+- [x] 8. IT forges only its own 2 targets, never its own colour; each forgery lists who exposes it (G21-G23). 126139f
+- [x] 9. Trick ramp: static from night 2, bad bulbs and puppet from night 3 (G24-G29). 126139f
+- [x] 10. The detective's door eye (G30). 126139f
+- [x] 11. Ranked plans for IT that never leave it the only suspect; fairness over 2000 games (G31-G35). 126139f
+- [x] 12. Accusing: right wins, wrong erases an innocent (G36-G38). 126139f
+- [x] 13. Suspects board with "not IT" ticks and fake detection on the page (G39-G41). 126139f
+- [x] 14. Reveal: IT, every plan, naps, bulbs, lie count, hour-by-hour grid (G42, G43). 126139f
+- [ ] 15. Test: every living innocent has exactly one nap hour a night, and IT has none (G13).
+- [ ] 16. Test: `publicState()` and `morningNews()` never contain the killer while the game runs (G3).
+- [ ] 17. Test: `reveal()` returns the killer, every plan, naps, bulbs and the lie count (G42).
+- [ ] 18. Test: the eye layout is the dead-end aisle and not a ring, as the name of test:10 promises (G5).
+- [ ] 19. Restore `tools/fair_sim.mjs` (cited at code:20) or change the comment to point at the sim that tuned the rules.

@@ -1,0 +1,7 @@
+# Daemon page — design
+- Paths: index.html uses relative `style.css` and `app.js`; app.js uses root-absolute `/ws` and `/tts/<id>`. All resolve when the page is served at /. No font file is referenced (fonts come from Google Fonts over https); web/fonts/*.woff2 is unused, so there is nothing to fix there.
+- Server side is out of scope here. server/mystery-server.js used to serve from `web/mystery/`, which no longer exists; the parallel server session has since changed it to `WEB = join(ROOT, 'web/')`.
+- Provider badge: `playTape` in app.js writes the board's line into `#sub`. A helper `mindBadge(provider)` returns `<span class="mind-badge">Kiro</span>` for "kiro", `<span class="mind-badge fallback">Claude fallback</span>` for "claude-fallback", and "" for anything else. The fallback is named honestly instead of being labelled Kiro. Resumed answers keep their provider because the server replays the stored answer messages.
+- Footer: a `<footer class="minds-foot">` after the last screen, small and dim, using the existing `--type` font.
+- Cache-busting query `?v=` on style.css and app.js goes from 34 to 35.
+- test/page.test.js reads the three files with node:fs, extracts `<link rel="stylesheet" href>` and `<script src>` values that are not http(s), strips the query string, and checks that each file exists in web/. It checks app.js builds the WebSocket URL from `location.host` and `'/ws'`.

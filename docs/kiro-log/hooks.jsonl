@@ -1,0 +1,102 @@
+{"at":"2026-12-04T03:02:11.425Z","hook":"agentSpawn","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T03:02:13.022Z","hook":"agentSpawn","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T03:02:14.608Z","hook":"agentSpawn","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T03:02:15.240Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:16.191Z","hook":"agentSpawn","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T03:02:16.559Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:17.614Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:18.229Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:19.731Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:21.708Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:22.186Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:23.109Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:23.279Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:23.774Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:24.593Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:24.668Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:27.159Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:30.381Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:31.842Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:35.016Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:39.713Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:42.712Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:42.822Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:47.205Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:48.050Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:48.712Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:51.488Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:56.023Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:56.180Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:02:58.799Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:00.153Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:00.947Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:03.866Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:04.139Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:05.018Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:09.101Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-server/requirements.md"}
+{"at":"2026-12-04T03:03:09.462Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:11.768Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:15.554Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-server/design.md"}
+{"at":"2026-12-04T03:03:18.081Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-server/tasks.md"}
+{"at":"2026-12-04T03:03:18.903Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-page/requirements.md"}
+{"at":"2026-12-04T03:03:23.884Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-page/design.md"}
+{"at":"2026-12-04T03:03:25.627Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-page/tasks.md"}
+{"at":"2026-12-04T03:03:28.983Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:33.937Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:41.174Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:42.411Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:42.737Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/steering/daemon.md"}
+{"at":"2026-12-04T03:03:44.777Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:44.981Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for test/page.test.js"}
+{"at":"2026-12-04T03:03:47.559Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:48.255Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:52.587Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:03:59.032Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-docs/requirements.md"}
+{"at":"2026-12-04T03:04:00.772Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:02.306Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:03.294Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for test/server.test.js"}
+{"at":"2026-12-04T03:04:03.850Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:04.367Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-docs/design.md"}
+{"at":"2026-12-04T03:04:06.031Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:06.665Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-docs/tasks.md"}
+{"at":"2026-12-04T03:04:07.804Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:08.939Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:12.436Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:12.788Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:12.925Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:16.117Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:17.248Z","hook":"postToolUse","tool":"str_replace","decision":"skip","reason":"no checks for .kiro/specs/daemon-page/design.md"}
+{"at":"2026-12-04T03:04:21.086Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:23.053Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:31.467Z","hook":"stop","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T03:04:33.210Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:04:35.236Z","hook":"stop","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T03:04:45.394Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-game/requirements.md"}
+{"at":"2026-12-04T03:05:02.433Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-game/design.md"}
+{"at":"2026-12-04T03:05:09.580Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/specs/daemon-game/tasks.md"}
+{"at":"2026-12-04T03:05:21.851Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/steering/product.md"}
+{"at":"2026-12-04T03:05:29.089Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for .kiro/steering/tech.md"}
+{"at":"2026-12-04T03:05:31.431Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:05:37.217Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:05:46.716Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for README.md"}
+{"at":"2026-12-04T03:05:50.951Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:05:54.949Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:05:58.758Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:06:04.732Z","hook":"postToolUse","tool":"str_replace","decision":"skip","reason":"no checks for README.md"}
+{"at":"2026-12-04T03:06:09.526Z","hook":"postToolUse","tool":"str_replace","decision":"skip","reason":"no checks for README.md"}
+{"at":"2026-12-04T03:06:10.520Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:06:24.041Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:06:26.017Z","hook":"postToolUse","tool":"fs_write","decision":"skip","reason":"no checks for test/mystery-ai.test.js"}
+{"at":"2026-12-04T03:06:28.725Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:06:30.214Z","hook":"postToolUse","tool":"str_replace","decision":"skip","reason":"no checks for README.md"}
+{"at":"2026-12-04T03:06:35.543Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:06:44.134Z","hook":"stop","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T03:07:20.474Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:07:27.535Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:07:43.842Z","hook":"stop","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T03:08:16.694Z","hook":"agentSpawn","tool":"","decision":"fired","reason":"logged before the hook command"}
+{"at":"2026-12-04T03:08:19.891Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:08:29.478Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:08:35.912Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:08:40.662Z","hook":"preToolUse","tool":"execute_bash","decision":"allow","reason":"no rule matched"}
+{"at":"2026-12-04T03:08:48.022Z","hook":"stop","tool":"","decision":"fired","reason":"logged before the hook command"}

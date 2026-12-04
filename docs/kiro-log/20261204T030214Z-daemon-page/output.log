@@ -1,0 +1,110 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Survey repo layout and web files
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Failed: Survey repo layout and web files
+[tool] Inspect page paths and websocket code
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read server to learn static serving and ws
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check fonts usage and answer rendering
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check history and font references
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read app.js connection and answer code
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Grep all paths in page files
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Look for existing spec conventions
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read example spec format
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Writing the spec first.
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Now the page edits.
+[tool] Add provider badge, footer, and styles
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Syntax-check app.js and run all tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Show failing tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check whether failures predate my change
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Smoke-test badge helper and review diff
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now I'll tick the tasks.
+[tool] Tick spec tasks and check workspace
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check server static root after other session's edit
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run full test suite again
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The page now works served at /. It shows a quiet "Kiro" badge on a board's answer and has the footer line. The new page tests pass. The full suite has 2 failures, both in `test/guard.test.js` and caused by files I did not touch. All five tasks in `.kiro/specs/daemon-page/tasks.md` are ticked.
+
+**Paths**
+- **Measured:** none of `web/index.html`, `web/app.js` or `web/style.css` contains `/archive/`, `/mystery/` or `../`. The page loads `style.css` and `app.js` by relative path, and both files exist in `web/`. `app.js` uses `/ws` and `/tts/<id>` from the root. All of these already worked at /, so I didn't change any path. I only bumped the `?v=` cache-buster from 34 to 35.
+- **Measured:** no page file points to anything in `web/fonts/`. The fonts load from Google Fonts over https. The three `.woff2` files in `web/fonts/` are unused, so there was nothing to fix there.
+- **Measured:** at the start of the session, `server/mystery-server.js` served files from `web/mystery/`, which no longer exists. That, not the page, is why the page didn't load at /. The other session has since changed it to `web/`. I didn't edit the server.
+
+**Badge**
+- **Measured:** when an answer has `provider: "kiro"`, a small dim "Kiro" badge appears after that board's line. With no provider, or an unknown value, nothing appears. I checked the badge function on its own in Node, not in a browser.
+- **Assumption:** for `provider: "claude-fallback"` the badge says "Claude fallback", with a dashed border, instead of "Kiro". Calling a Claude answer "Kiro" would mislead players. If you want "Kiro" there too, it's a one-word change in `mindBadge` in `app.js`.
+- **Inferred:** answers replayed after a reconnect keep their badge, because the server resends the stored answer messages. I haven't checked this end to end.
+
+**Footer**
+- **Measured:** `<footer class="minds-foot">` with the exact text you gave sits after the last screen, styled small and dim.
+- **Not checked:** the title screen still says "the minds are Claude (Sonnet 5.5) standing in for Kiro agents", which contradicts the new footer. I left it alone because it wasn't in the task. Someone should decide which line is true.
+
+**Tests**
+- **Measured:** `test/page.test.js` has 5 static checks and all pass: index.html loads `style.css` and `app.js`, both exist in `web/`, there are no sub-folder paths, any font paths would exist in `web/fonts/`, and the websocket opens at `location.host + '/ws'`.
+- **Measured:** `node --test test/*.test.js` gives 115 passed and 2 failed out of 117. Both failures are in `test/guard.test.js`. One fails because `.kiro/agents/builder.json` was already modified, by someone else, when the session started. The other fails because `.kiro/hooks/` doesn't exist, and it isn't in git either. I left both alone.
+- **Not checked:** the page in a real browser or against a running server. I didn't start any server or restart any service.
+
+**Deploy:** the running hub needs a restart to serve the new page and the server's path fix. The people or the ops assistant should do that; I didn't restart daemon-solo or any other service.

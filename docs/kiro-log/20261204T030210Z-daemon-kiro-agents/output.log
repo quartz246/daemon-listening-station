@@ -1,0 +1,125 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Survey repo layout and existing agents
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Check callers, tests, tooling and data dir
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read kiro-cli chat and agent CLI help
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read rest of builder agent and guard hook
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run baseline test suite
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Show the two baseline failures
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write the spec requirements, design and tasks
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write both agents and validate them
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Confirm validator rejects a bad agent file
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Validator works. Now a real Kiro call to see the output format.
+[tool] Try one real Kiro call with the board agent
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Inspect the auto-upgraded agent files
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check IT agent sees the steering facts
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Rewrite mystery-ai.js header with Kiro call layer
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Rewrite mystery-ai.js header with Kiro call layer
+[tool] Review the function bodies still to update
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now the five call sites.
+[tool] Switch every call site to the Kiro agents
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run the new AI layer tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run every AI function against real Kiro
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Tick tasks, validate agents, run full suite
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Tick tasks, validate agents, run full suite
+[tool] Confirm which spec folders and diffs are mine
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Kiro now powers every AI decision in the game. All six functions in `server/mystery-ai.js` ran against the real `kiro-cli` and every call was logged as `provider: "kiro"`. The full test suite has 2 failures, and both were already failing before I started.
+
+**What changed** (only the files the task named):
+- **Spec:** `.kiro/specs/daemon-kiro-agents/` has requirements (EARS, R1 to R10), design and tasks. All 5 tasks are ticked.
+- **Shared facts:** `.kiro/steering/daemon.md` holds the world, the seven minds, who sees whom, the hours, naps, last words, the door eye, when each trick unlocks, and the child-safe voice rules.
+- **Agents:**
+  - `.kiro/agents/daemon-it.json` (IT) is used by `killerPlan`, `killerLie` and `itFinal`.
+  - `.kiro/agents/daemon-board.json` holds all seven personas. It is used by `speak`, including when IT answers as the mind it wears, and by `lastWordsLine`.
+  - Both have no tools, no allowed tools and no MCP servers, and list the steering file under `resources`.
+- **`server/mystery-ai.js`:**
+  - Every call now runs `$KIRO_BIN chat --no-interactive --agent <name> --trust-tools= [--model $KIRO_MODEL] "<prompt>"` from the repo root. It strips colour codes and a leading `> `, then parses the reply as before.
+  - If Kiro exits non-zero, fails to start, prints nothing or times out, the code writes a warning to stderr and calls `$CLAUDE_BIN -p`. Claude gets the agent's prompt plus the steering file as its system prompt, so both providers see the same text.
+  - Each call appends `{at, fn, agent, provider, ms, ok}` to `data/ai_calls.jsonl`. I added an `AI_LOG` override so the tests write to a temp file instead.
+  - `PERSONAS` is still exported because the page shows it. The function signatures are unchanged.
+- **`test/mystery-ai.test.js`:** 9 tests using a fake Kiro and a fake Claude in a temp dir. They cover the Kiro path for `killerPlan` and `speak`, the Claude fallback when the fake Kiro exits 1, both failing, `KIRO_MODEL`, and `MYSTERY_AI=test` spawning and logging nothing. They also check that the agent files match `PERSONAS` and that the steering file's camera layout matches `SEES` in `mystery.js`.
+
+**Measured**
+- `kiro-cli agent validate --path` exits 0 for both agents. A deliberately broken file exits 1, so the validator does check.
+- `node --test test/mystery-ai.test.js`: 9 of 9 pass.
+- `node --test test/*.test.js`: 124 of 126 pass. The 2 failures are in `test/guard.test.js`: one checks the hook wiring in `builder.json` (which has uncommitted changes I didn't make), and the other looks for a missing `.kiro/hooks` folder. Both failed the same way before my change.
+- Real Kiro run, logged to a temp file: each call took 4.7 to 7.7 seconds. The replies stayed in character and kept to the engine's facts. Asked a question that needed the steering file, `daemon-it` answered it correctly, so the steering file loads.
+- On the first real run, `kiro-cli` rewrote both agent files to its V3 format. It added a `kiroUpgrade` fingerprint and a permission rule allowing `fs_read` on `./**`, and saved `.bak` copies. I deleted the two `.bak` files. Both files still validate and the prompts did not change.
+
+**Inferred**
+- The new `fs_read` rule does nothing, because both agents have no tools.
+- If Kiro times out and Claude is then used, the worst-case wait doubles (for example, up to 50 seconds for `killerPlan`).
+
+**Not checked**
+- I did not start or restart the game server and did not open the page. Whoever runs the DAEMON game server needs to restart it to pick up the new `mystery-ai.js`.
+- I did not test a real Claude fallback; only the fake one.
+
+Other files in the working tree (`server/mystery-server.js`, `web/*`, other specs and tests) were changed by another session. I left them alone.
