@@ -113,7 +113,7 @@ Frankenstein. DAEMON stitches together four parts that were never meant to meet:
 ```
 Demo: https://daemon-game.pages.dev/
 GitHub repo: https://github.com/quartz246/daemon-listening-station
-Video: not decided
+Video: https://youtu.be/8roJZlOjSEc
 ```
 
 ## Images

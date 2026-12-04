@@ -72,5 +72,5 @@ IT then plays the engine's best-ranked plan, and every mind states its plain fac
 
 ## URLs
 - Live demo: https://daemon-game.pages.dev/
-- Repo: not decided
-- Video: not decided
+- Repo: https://github.com/quartz246/daemon-listening-station
+- Video: https://youtu.be/8roJZlOjSEc
