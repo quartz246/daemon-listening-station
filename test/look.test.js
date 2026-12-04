@@ -218,3 +218,138 @@ test('every font variable has a local fallback and no Courier; VT323 falls back 
   assert.doesNotMatch(app, /px VT323, monospace/, 'canvas text without the fallback');
   assert.match(app, /const CVT = 'VT323, "VT323 Fallback", monospace';/);
 });
+
+// ---------- Run D: the second screenshots (requirements 37 to 45) ----------
+const media = (q) => { const m = new RegExp(`@media \\(${q.replace(/[()]/g, '\\$&')}\\) \\{([\\s\\S]*?)\\n\\}`).exec(css); assert.ok(m, `no @media (${q}) block`); return m[1]; };
+
+test('the title keeps only the kicker, the logo, two story lines, the four cards, Play and the fine print (R39)', () => {
+  assert.doesNotMatch(html, /Seven minds live inside seven old machines/);
+  assert.doesNotMatch(html, /class="warn"/);
+  assert.doesNotMatch(css, /\.warn\b/);
+  assert.doesNotMatch(css, /\.story p:first-child/, 'a rule that hides the first story line would now hide "One of them…"');
+  const story = /<div class="story">([\s\S]*?)<\/div>/.exec(html)[1];
+  assert.deepStrictEqual([...story.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]), [
+    'One of them is not itself any more. <em>It is IT.</em>',
+    'Every night IT sneaks out and erases one mind. Find IT before only two are left.',
+  ]);
+  for (const re of [/<p class="kicker">/, /<h1 class="glitch" data-text="DAEMON">DAEMON<\/h1>/, /<ol class="steps">/, /<button id="enter" class="big">Play<\/button>/, /<p class="fine">/]) assert.match(html, re);
+});
+
+test('the words have a soft scrim to 80% of --ink and no box; the cards are solid (R37, R38)', () => {
+  assert.match(css, /--ink:\s*#070b0d/);
+  const scrims = rules.filter((x) => x.sel === '.title-wrap::before');
+  assert.ok(scrims.length >= 1, 'no scrim');
+  for (const r of scrims) {
+    assert.match(r.body, /background:\s*linear-gradient\([^;]*rgba\(7,\s*11,\s*13,\s*\.8\)/, 'the scrim reaches 80% of --ink');
+    assert.match(r.body, /rgba\(7,\s*11,\s*13,\s*(?:0|\.4)\)/, 'the scrim fades out');
+    assert.doesNotMatch(r.body, /border|box-shadow/, 'no hard box');
+  }
+  const card = decl('.steps li', 'background');
+  assert.doesNotMatch(card, /rgba|transparent/, `the cards are not solid: ${card}`);
+});
+
+// titleLayout is pure: run it for the sizes of the screenshots, with a range of logo and column positions
+const titleLayout = new Function('return ' + /function titleLayout\(W, H, col, logo, wide\) \{[\s\S]*?\n  \}/.exec(app)[0])();
+const WIDE_T = evalConst('WIDE');
+const barOf = (B) => { const u = B.w / 230; return { x0: B.x + 14 * u, x1: B.x + 178 * u, y0: B.y + 12 * u, y1: B.y + 30 * u }; };
+const hits = (a, b) => a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.h > b.top;
+// the part of [a, b] not covered by any of the intervals in cut
+const leftOver = (a, b, cut) => {
+  let parts = [[a, b]];
+  for (const [c0, c1] of cut) parts = parts.flatMap(([p0, p1]) => [[p0, Math.min(p1, c0)], [Math.max(p0, c1), p1]]).filter(([p0, p1]) => p1 > p0);
+  return parts.reduce((n, [p0, p1]) => n + p1 - p0, 0);
+};
+
+test('the title scene frames the column: front boards at the edges, low; the vanishing point under the logo; every light outside the words (R38, R40)', () => {
+  let runs = 0;
+  for (const [W, H] of [[1440, 900], [1280, 720]]) for (const lb of [0.24, 0.3, 0.36]) for (const lw of [0.3, 0.42]) for (const cb of [0.35, 0.5]) {
+    const col = { left: (W - 820) / 2, right: (W + 820) / 2, top: H * (lb - 0.17), bottom: Math.min(H * 0.95, H * (lb + cb)) };
+    const logo = { left: W * (0.5 - lw / 2), right: W * (0.5 + lw / 2), top: H * (lb - 0.12), bottom: H * lb };
+    const at = `${W}x${H}, logo bottom ${lb}, logo width ${lw}, column bottom ${col.bottom.toFixed(0)}`;
+    const L = titleLayout(W, H, col, logo, WIDE_T), by = (m) => L.boards.find((B) => B.m === m);
+    assert.strictEqual(L.band, 0, at + ': the wide layout');
+    assert.deepStrictEqual(L.boards.map((B) => B.m).sort(), [1, 2, 3, 4, 5, 6, 7], at);
+    // the front boards at the far left and right edges, in the lower third
+    const [ruby, amber] = [by(1), by(2)];
+    assert.ok(ruby.x <= 0.04 * W && amber.x + amber.w >= 0.96 * W, at + ': front boards not at the edges');
+    for (const B of [ruby, amber]) assert.ok(B.y >= H * 2 / 3 && B.y + B.h <= H, at + `: board ${B.m} is not in the lower third`);
+    // the vanishing point below the logo, inside the column's height (behind the scrim); the floor row lies on its lines
+    assert.ok(L.vp.y > logo.bottom && L.vp.y < col.bottom && L.vp.x === W / 2, at + ': vanishing point ' + JSON.stringify(L.vp));
+    for (const [b, fr] of [[3, 1], [4, 2]]) {
+      const B = by(b), F = by(fr), kx = (B.x + B.w / 2 - L.vp.x) / (F.x + F.w / 2 - L.vp.x), ky = (B.y + B.h / 2 - L.vp.y) / (F.y + F.h / 2 - L.vp.y);
+      assert.ok(Math.abs(kx - ky) < 0.01 && Math.abs(kx - B.w / F.w) < 0.01 && kx < 1, at + `: board ${b} is not on the line from the vanishing point to board ${fr}`);
+    }
+    // no board on the logo; every light bar partly outside the column and not behind a nearer board
+    L.boards.forEach((B, i) => {
+      assert.ok(!hits(B, logo), at + `: board ${B.m} crosses the logo`);
+      const bar = barOf(B), nearer = L.boards.slice(i + 1).filter((N) => N.y < bar.y1 && N.y + N.h > bar.y0).map((N) => [N.x, N.x + N.w]);
+      const seen = leftOver(bar.x0, bar.x1, [[col.left, col.right], ...nearer]);
+      assert.ok(seen >= 12, at + `: board ${B.m}'s light shows ${seen.toFixed(1)} px outside the words`);
+      assert.ok(B.y >= 0, at + `: board ${B.m} is off the top`);
+    });
+    // the event only on boards wholly outside the column
+    assert.ok(L.ev.length >= 2, at + ': no board for the event');
+    for (const m of L.ev) { const B = by(m); assert.ok(B.x + B.w <= col.left || B.x >= col.right, at + `: event board ${m} is inside the column`); }
+    runs++;
+  }
+  assert.strictEqual(runs, 24);
+  // the scene picks the event's board from the layout
+  assert.match(app, /const who = Lay\.ev\[Math\.floor\(t \/ CYCLE\) % Lay\.ev\.length\]/);
+});
+
+test('on a narrow screen the title scene sits in a band at the top, dimmer (R38)', () => {
+  const W = 390, H = 844, col = { left: 16, right: 374, top: 12, bottom: 820 }, logo = { left: 80, right: 310, top: 40, bottom: 110 };
+  const L = titleLayout(W, H, col, logo, WIDE_T);
+  assert.ok(L.band >= 0.3 * H && L.band <= 0.45 * H, 'band ' + L.band);
+  for (const B of L.boards) assert.ok(B.y >= 0 && B.y + B.h <= L.band && B.x >= 0 && B.x + B.w <= W, `board ${B.m} is outside the band`);
+  assert.ok(L.ev.length >= 1);
+  assert.match(app, /if \(Lay\.band\) \{[^}]*x\.fillStyle = 'rgba\(3,6,7,\.45\)'; x\.fillRect\(0, 0, W, RH\);/, 'the band is dimmed');
+});
+
+test('a short picture gets the subtitle as a strip under it: under 420 px, two to three lines, then it scrolls (R41)', () => {
+  assert.match(app, /STRIP_BELOW = 420;/);
+  assert.match(app, /monBox\.classList\.toggle\('strip', Math\.min\(h, w \* feed\.height \/ feed\.width\) < STRIP_BELOW\)/);
+  assert.match(app, /new ResizeObserver\(fitStrip\)\.observe\(monBox\)/, 'measured on the frame, not the picture');
+  const wide = media('min-width: 900px');
+  const r = /\.monitor\.strip \.sub,[^{]*\{([^}]*)\}/.exec(wide);
+  assert.ok(r, 'no strip rule for the subtitle from 900 px');
+  assert.match(r[1], /position:\s*static/);
+  assert.match(r[1], /max-height:\s*calc\(3 \* 1\.35em \+ \d+px\)/);
+  assert.match(r[1], /overflow-y:\s*auto/);
+  assert.match(r[1], /background:\s*#[0-9a-f]{6}\s*;/, 'a solid strip');
+  assert.match(decl('.sub', 'line-height'), /^1\.35$/);
+  assert.match(wide, /\.monitor\.strip #feed \{[^}]*flex:\s*1 1 0/);
+});
+
+test('the verdict buttons keep their words on one line from 1280 px up, at 16 px or more (R42)', () => {
+  const base = rules.filter((x) => x.sel === '.verdict .big')[0];
+  assert.match(base.body, /white-space:\s*nowrap/);
+  assert.ok(minPx(/font-size:\s*([^;]+)/.exec(base.body)[1]) >= 16);
+  assert.match(rules.filter((x) => x.sel === '.verdict')[0].body, /flex-wrap:\s*wrap/, 'they stack when they do not fit side by side');
+});
+
+test('the legend "What the lights mean": four rows, 15 px words, BLINKING from its night, hidden under 900 px (R43)', () => {
+  const m = /<div id="legend" class="panel legend">\s*<h3>What the lights mean<\/h3>\s*<ul>([\s\S]*?)<\/ul>/.exec(html);
+  assert.ok(m, 'no legend panel');
+  const rows = [...m[1].matchAll(/<li([^>]*)><span class="lbar (\w+)"><\/span><span>([\s\S]*?)<\/span><\/li>/g)].map((x) => [x[1].trim(), x[2], x[3].replace(/<[^>]+>/g, '')]);
+  assert.deepStrictEqual(rows, [
+    ['', 'on', 'Light ON = at home'],
+    ['', 'off', 'Light OFF = asleep, or IT'],
+    ['id="legend-blink" hidden', 'blink', "BLINKING = broken bulb, or IT's trick"],
+    ['', 'two', 'TWO colours = IT is there in a costume'],
+  ]);
+  assert.match(html, /<aside class="col left">\s*<div class="panel map-panel">[\s\S]*?<\/div>\s*<div id="legend"/, 'the legend sits under the map panel');
+  for (const sel of ['.legend li', '.legend b']) assert.ok(minPx(decl(sel, 'font-size')) >= 15, sel);
+  for (const k of ['on', 'off', 'blink', 'two']) assert.ok(rules.some((x) => x.sel === '.lbar.' + k), 'no drawn bar for ' + k);
+  assert.match(media('max-width: 899px'), /\.legend \{ display: none; \}/);
+  assert.match(app, /const U = S\.unlock \|\| \{ blind: 2, badBulbs: 3, puppet: 3 \}, hide = !\(S\.night >= Math\.min\(U\.badBulbs, U\.puppet\)\);/);
+  assert.match(app, /legend\.classList\.toggle\('nofit', legend\.scrollHeight > legend\.clientHeight \+ 1\)/, 'hidden whole when it would be cut');
+  assert.match(decl('.legend.nofit', 'display'), /^none$/);
+});
+
+test('the footer stays on one line from 900 px: 13 px, an ellipsis, the full text in its tooltip (R44)', () => {
+  const r = /\.minds-foot \{([^}]*)\}/.exec(media('min-width: 900px'));
+  assert.ok(r, 'no one-line footer rule from 900 px');
+  for (const re of [/white-space:\s*nowrap/, /overflow:\s*hidden/, /text-overflow:\s*ellipsis/, /font-size:\s*13px/]) assert.match(r[1], re);
+  assert.match(app, /foot\.title = foot\.textContent/);
+});

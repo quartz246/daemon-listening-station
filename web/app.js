@@ -330,12 +330,13 @@
     const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.62)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
     return cv;
   }
-  function drawRoom(c, W, H, s) {
-    const key = W + 'x' + H; let cv = ROOMS.get(key);
+  // vf: the vanishing point's height as a share of H (the title moves it below its logo, spec daemon-look R38); returns the cache key
+  function drawRoom(c, W, H, s, vf = 0.36) {
+    const key = W + 'x' + H + '@' + vf; let cv = ROOMS.get(key);
     if (!cv) {
       cv = document.createElement('canvas'); cv.width = W; cv.height = H; ROOMS.set(key, cv); const x = cv.getContext('2d');
       const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#050a0b'); g.addColorStop(0.45, '#0c1918'); g.addColorStop(1, '#14231f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-      const vx = W / 2, vy = H * 0.36; x.strokeStyle = 'rgba(110,170,155,.14)'; x.lineWidth = 1.2 * s;
+      const vx = W / 2, vy = H * vf; x.strokeStyle = 'rgba(110,170,155,.14)'; x.lineWidth = 1.2 * s;
       x.beginPath(); for (const p of [-0.2, 0.15, 0.85, 1.2]) { x.moveTo(vx, vy); x.lineTo(W * p, H); } for (const p of [-0.2, 1.2]) { x.moveTo(vx, vy); x.lineTo(W * p, 0); } x.stroke();
       // shelving uprights receding, and the floor tiles between them
       x.strokeStyle = 'rgba(110,170,155,.10)'; x.beginPath();
@@ -346,6 +347,7 @@
       x.stroke();
     }
     c.drawImage(cv, 0, 0);
+    return key;
   }
   // the camera's view: each machine it watches, large, on a shelf, its light falling on the shelf and the floor.
   // 325x212 (25% larger than before), centred at 0.43 H so the words under it end above the subtitle (spec daemon-look R34)
@@ -442,6 +444,14 @@
   // canvas pixels per CSS pixel of the shown picture: words on the monitor are drawn at 14 CSS px or more (spec daemon-look R2)
   const fitFeed = () => { const w = feed.clientWidth, h = feed.clientHeight; if (!w || !h) return; MON.minPx = Math.min(40, 14 * feed.width / Math.min(w, h * feed.width / feed.height)); };
   if (window.ResizeObserver) new ResizeObserver(fitFeed).observe(feed); else window.addEventListener('resize', fitFeed);
+  // a short picture gets the subtitle as its own strip under it (style.css .monitor.strip, from 900 px wide). Measured on
+  // the frame, as if there were no strip, so the strip never switches itself off again (spec daemon-look R41)
+  const monBox = feed.parentElement, STRIP_BELOW = 420;
+  const fitStrip = () => {
+    const cs = getComputedStyle(monBox), w = monBox.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = monBox.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (w > 0 && h > 0) monBox.classList.toggle('strip', Math.min(h, w * feed.height / feed.width) < STRIP_BELOW);
+  };
+  if (window.ResizeObserver) new ResizeObserver(fitStrip).observe(monBox); else window.addEventListener('resize', fitStrip);
   function liveSpec(eye) {
     if (eye == null) return S.night ? { mode: 'wide' } : { mode: 'standby' };   // nothing tapped: the wide shot of the aisle
     if (eye === 0) return S.watch ? { mode: 'live', eye: 0, targets: [{ m: S.watch, cols: [S.watch] }] } : { mode: 'standby', eye: 0 };
@@ -499,16 +509,40 @@
   // There is no hello before the game starts, so the title keeps its own copy of the seven names and colours
   // (the same values as MINDS in server/mystery.js; test/look.test.js checks they match).
   const TITLE_MINDS = { 1: ['Ruby', '#ff3b3b'], 2: ['Amber', '#ff9f1c'], 3: ['Sunny', '#ffe14d'], 4: ['Moss', '#3dff8a'], 5: ['Mint', '#2ec4ff'], 6: ['Sky', '#5b6cff'], 7: ['Plum', '#c45bff'] };
+  // where the title's seven boards stand, in CSS px (spec daemon-look R38, R40). col: the words' column (.title-wrap);
+  // logo: the box of the logo's letters. Wide (150 px or more of aisle each side of the column): Ruby and Amber stand at
+  // the far left and right edges in the lower third; one step back toward the vanishing point (below the logo, behind
+  // the scrim) a shelf on each wall holds Sunny, Mint and Plum (left) and Moss and Sky (right), stacked from the floor
+  // row up. The step back is the smallest that leaves 35% of a light bar outside the column, and the stacked bars sit
+  // above the front boards, so every light shows. A board that would touch the logo moves off it sideways.
+  // Narrow: the monitor's wide shot in a band at the top. Returns { boards (far to near), vp, band, ev }: ev are the
+  // boards wholly outside the column, where the dark thing walks.
+  function titleLayout(W, H, col, logo, wide) {
+    if (Math.min(col.left, W - col.right) < 150) {
+      const band = Math.min(H * 0.45, Math.max(H * 0.3, logo.bottom + H * 0.06)), s = Math.min(W / 960, band / 600);
+      const boards = wide.map(([m, fx, fy, b]) => { const w = b * s, h = w * 150 / 230; return { m, x: W * fx - w / 2, y: band * fy - h / 2, w, h }; });
+      return { boards, vp: { x: W / 2, y: band * 0.36 }, band, ev: [1, 2, 3, 4] };
+    }
+    const L = Math.min(col.left, W - col.right), b0 = Math.min(300, L * 0.8), h0 = b0 * 150 / 230, xl = W * 0.025 + b0 / 2, vx = W / 2;
+    const yLow = Math.min(H * 0.78, H - h0 * 0.65), vy = Math.min(yLow - H * 0.12, Math.max(logo.bottom + H * 0.04, logo.bottom + 0.3 * (col.bottom - logo.bottom)));
+    const f = Math.min(0.86, Math.max(0.62, (vx - L + 24) / (vx - xl + 0.19 * b0))), w = b0 * f, h = h0 * f, y0 = vy + (yLow - vy) * f;
+    const box = (m, cx, cy, bw, bh) => ({ m, x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh });
+    const back = (m, side, row) => box(m, vx + side * (vx - xl) * f, y0 - row * h * 1.3, w, h);
+    const boards = [back(7, -1, 2), back(5, -1, 1), back(6, 1, 1), back(3, -1, 0), back(4, 1, 0), box(1, xl, yLow, b0, h0), box(2, W - xl, yLow, b0, h0)];
+    for (const B of boards) if (B.x < logo.right && B.x + B.w > logo.left && B.y < logo.bottom && B.y + B.h > logo.top) B.x = B.x + B.w / 2 < vx ? logo.left - B.w - 6 : logo.right + 6;
+    return { boards, vp: { x: vx, y: vy }, band: 0, ev: boards.filter((B) => B.x + B.w <= col.left || B.x >= col.right).map((B) => B.m) };
+  }
   (function titleScene() {
-    const c = $('#title-static'), x = c.getContext('2d'), T = $('#title');
-    const CYCLE = 6000, FRAME = 1000 / 30, ORDER = [1, 6, 3, 2, 7, 4, 5];
-    let last = -1e9, t0 = 0;
+    const c = $('#title-static'), x = c.getContext('2d'), T = $('#title'), wrap = T.querySelector('.title-wrap'), logo = document.createRange();
+    logo.selectNodeContents(T.querySelector('h1'));
+    const CYCLE = 6000, FRAME = 1000 / 30;
+    let last = -1e9, t0 = 0, rk = '';
     // the canvas follows the window, at most 1.5 pixels per CSS pixel and 1920x1440 in all
     const fit = () => {
       const cw = c.clientWidth, ch = c.clientHeight; if (!cw || !ch) return;
       const r = Math.min(window.devicePixelRatio || 1, 1.5, 1920 / cw, 1440 / ch), w = Math.round(cw * r), h = Math.round(ch * r);
       if (w === c.width && h === c.height) return;
-      ROOMS.delete(c.width + 'x' + c.height); c.width = w; c.height = h;
+      ROOMS.delete(rk); c.width = w; c.height = h;
     };
     // something dark walks past the machine whose light went out: a soft black shape with no face
     function passer(bx, by, bw, bh, f) {
@@ -517,24 +551,31 @@
       const g = x.createLinearGradient(0, top, 0, bot); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.3, `rgba(0,0,0,${0.88 * a})`); g.addColorStop(1, `rgba(0,0,0,${0.5 * a})`);
       x.fillStyle = g; x.beginPath(); x.moveTo(cx - hw, bot); x.quadraticCurveTo(cx - hw * 1.6, top + bh * 0.8, cx, top); x.quadraticCurveTo(cx + hw * 1.8, top + bh, cx + hw * 1.1, bot); x.fill();
     }
-    // the wide shot of drawWide, with the title's own colours; every 6 s one light stutters, goes out, something passes, it comes back
+    // the aisle round the words' column (titleLayout), with the title's own colours; every 6 s one light outside the
+    // column stutters, goes out, something passes, it comes back
     function draw(t) {
-      const W = c.width, H = c.height, s = Math.min(W / 960, H / 600), p = t % CYCLE, who = ORDER[Math.floor(t / CYCLE) % ORDER.length];
-      x.save(); drawRoom(x, W, H, s);
-      for (const [m, fx, fy, b] of WIDE) {
-        const col = TITLE_MINDS[m][1], k = b / 230, bw = b * s, bh = bw * 150 / 230, bx = W * fx - bw / 2, by = H * fy - bh / 2, ev = m === who;
+      const W = c.width, H = c.height, r = W / c.clientWidth, s = Math.min(W / 960, H / 600), p = t % CYCLE;
+      const Lay = titleLayout(c.clientWidth, c.clientHeight, wrap.getBoundingClientRect(), logo.getBoundingClientRect(), WIDE);
+      const who = Lay.ev[Math.floor(t / CYCLE) % Lay.ev.length], RH = Lay.band ? Math.round(Lay.band * r) : H;
+      x.save(); x.fillStyle = '#050a0b'; x.fillRect(0, 0, W, H);
+      const k = drawRoom(x, W, RH, s, Math.round(100 * Lay.vp.y * r / RH) / 100); if (k !== rk) { ROOMS.delete(rk); rk = k; }
+      for (const B of Lay.boards) {
+        const hue = TITLE_MINDS[B.m][1], bx = B.x * r, by = B.y * r, bw = B.w * r, bh = B.h * r, u = bw / 230, ev = B.m === who;
         const state = !ev || p < 2600 || p >= 5000 ? 'on' : p < 3000 && !RM.matches ? 'blink' : 'off';
-        shelf(x, bx - bw * 0.12, by + bh, bw * 1.24, s * k * 1.4);
-        const { lit } = boardArt(x, bx, by, bw, bh, { color: col, state, t, phase: m });
-        if (lit) pool(x, col, W * fx, by + bh + 6 * s * k, bw * 0.75, 0.3);
+        shelf(x, bx - bw * 0.12, by + bh, bw * 1.24, u * 1.4);
+        const { lit } = boardArt(x, bx, by, bw, bh, { color: hue, state, t, phase: B.m });
+        if (lit) pool(x, hue, bx + bw / 2, by + bh + 6 * u, bw * 0.75, 0.3);
         if (ev && p >= 3100 && p < 4900) passer(bx, by, bw, bh, (p - 3100) / 1800);
       }
-      x.fillStyle = 'rgba(3,6,7,.3)'; x.fillRect(0, 0, W, H);   // a little dimmer than the monitor: the words sit on top
+      if (Lay.band) {   // a narrow screen: the scene dimmer, fading into the page under the band
+        x.fillStyle = 'rgba(3,6,7,.45)'; x.fillRect(0, 0, W, RH);
+        const g = x.createLinearGradient(0, RH * 0.6, 0, RH); g.addColorStop(0, 'rgba(5,10,11,0)'); g.addColorStop(1, '#050a0b'); x.fillStyle = g; x.fillRect(0, RH * 0.6, W, RH * 0.4 + 1);
+      } else { x.fillStyle = 'rgba(3,6,7,.2)'; x.fillRect(0, 0, W, H); }
       x.restore();
     }
     // runs only while the title is shown, at 30 frames a second at most; stops for good when the game starts
     function loop(now) {
-      if (!T.classList.contains('on')) { ROOMS.delete(c.width + 'x' + c.height); c.width = c.height = 1; return; }
+      if (!T.classList.contains('on')) { ROOMS.delete(rk); c.width = c.height = 1; return; }
       requestAnimationFrame(loop);
       if (now - last < FRAME - 1) return;   // the 1 ms slack keeps 30 a second on a 60 Hz screen
       last = now; if (!t0) t0 = now;
@@ -726,8 +767,9 @@
       }
       if (interactive && !dead) {
         g.addEventListener('click', () => selectEye(m));
-        g.addEventListener('pointerenter', () => beams[m] && beams[m].classList.add('on'));
-        g.addEventListener('pointerleave', () => beams[m] && S.sel !== m && beams[m].classList.remove('on'));
+        const faint = (show) => { for (const p of svg.querySelectorAll(`.eye-line[data-w="${m}"]`)) p.style.display = show ? '' : 'none'; };
+        g.addEventListener('pointerenter', () => { if (beams[m]) { beams[m].classList.add('on'); faint(false); } });
+        g.addEventListener('pointerleave', () => { if (beams[m] && S.sel !== m) { beams[m].classList.remove('on'); faint(true); } });
       }
     }
     // the machine the player's own camera films tonight: a gold badge on its top-left corner (spec daemon-look R27)
@@ -738,7 +780,7 @@
       const tx = el('text', { x: 8, y: 3, class: 'cam-mark' }, bdg); tx.textContent = '🎯 YOUR CAMERA';
       const tw = tx.getComputedTextLength ? tx.getComputedTextLength() : 0; if (tw > 40) r.setAttribute('width', Math.ceil(tw + 13));
     }
-    if (interactive && S.sel) for (const p of svg.querySelectorAll(`.eye-line[data-w="${S.sel}"]`)) p.classList.add('hot');
+    if (interactive && S.sel) for (const p of svg.querySelectorAll(`.eye-line[data-w="${S.sel}"]`)) p.style.display = 'none';   // the beam already shows this sight line: one line per pair, not two
   }
 
   // ================= the deck: pull a recording, replay old ones =================
@@ -855,7 +897,20 @@
     book.innerHTML = html + '</table>' + (facts.length ? `<ul class="facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>` : '<p class="nb-tip">Watch videos. What the cameras saw shows up here.</p>');
   }
 
+  // what the lights mean (spec daemon-look R43): the BLINKING row from the first night IT can make a light blink, as
+  // the help box counts its tricks; the panel shrinks before the map and is hidden whole when it would be cut
+  const legend = $('#legend');
+  function fitLegend() { legend.classList.remove('nofit'); legend.classList.toggle('nofit', legend.scrollHeight > legend.clientHeight + 1); }
+  function renderLegend() {
+    const U = S.unlock || { blind: 2, badBulbs: 3, puppet: 3 }, hide = !(S.night >= Math.min(U.badBulbs, U.puppet));
+    if ($('#legend-blink').hidden !== hide) { $('#legend-blink').hidden = hide; fitLegend(); }
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitLegend).observe(legend.parentElement); else window.addEventListener('resize', fitLegend);
+  // the footer is cut to one line on a wide screen; its full text (whatever the build wrote) stays in its tooltip (R44)
+  const foot = document.querySelector('footer.minds-foot'); if (foot) foot.title = foot.textContent;
+
   function renderAll() {
+    renderLegend();
     $('#night-label').textContent = S.night ? 'NIGHT ' + S.night : '';
     $('#alive-label').innerHTML = S.night ? `${S.alive.length} LEFT<span class="long"> · IT WINS AT ${S.rules.loseAtAlive || 2}</span>` : '';
     if (S.phase === 'morning' || S.phase === 'dusk') {

@@ -7,7 +7,7 @@
 <title>DAEMON — The Listening Station</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Special+Elite&family=VT323&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 </head>
 <body>
 <div id="grain"></div><div id="vignette"></div>
@@ -19,7 +19,6 @@
     <p class="kicker">Listening station · aisle 9</p>
     <h1 class="glitch" data-text="DAEMON">DAEMON</h1>
     <div class="story">
-      <p>Seven minds live inside seven old machines in a dark room.</p>
       <p>One of them is not itself any more. <em>It is IT.</em></p>
       <p class="dread">Every night IT sneaks out and erases one mind. Find IT before only two are left.</p>
     </div>
@@ -29,7 +28,6 @@
       <li><span class="ic">📼</span><span>Watch <b>3 videos</b> each morning. Tick the minds that are <b>not IT</b>.</span></li>
       <li><span class="ic">🤥</span><span><b>IT lies</b>, and learns a new trick each night. When you are sure, press <b>I know who IT is!</b></span></li>
     </ol>
-    <p class="warn">IT lies, and it learns a new trick every night. A helper will tell you each trick.</p>
     <button id="enter" class="big">Play</button>
     <p id="title-err" class="err"></p>
     <p class="fine">Prototype · seven simulated Galileo machines · the minds are Kiro agents · headphones</p>
@@ -53,6 +51,15 @@
         <h3>The aisle</h3>
         <svg id="map" viewBox="0 0 400 580" preserveAspectRatio="xMidYMin meet" aria-label="aisle map"></svg>
         <p class="hint">Tap a machine to look through its camera.</p>
+      </div>
+      <div id="legend" class="panel legend">
+        <h3>What the lights mean</h3>
+        <ul>
+          <li><span class="lbar on"></span><span><b>Light ON</b> = at home</span></li>
+          <li><span class="lbar off"></span><span><b>Light OFF</b> = asleep, or IT</span></li>
+          <li id="legend-blink" hidden><span class="lbar blink"></span><span><b>BLINKING</b> = broken bulb, or IT's trick</span></li>
+          <li><span class="lbar two"></span><span><b>TWO colours</b> = IT is there in a costume</span></li>
+        </ul>
       </div>
     </aside>
 
@@ -134,6 +141,6 @@
 <footer class="minds-foot">IT and every board's mind are Kiro agents (daemon-it, daemon-board).</footer>
 
 <div id="flash"></div>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>

@@ -1,0 +1,13 @@
+# daemon-docs-2 — requirements (EARS)
+Scope: bring the repo's documents up to date with the work of Dec 4 2026 (specs daemon-pages and daemon-look) and write the final Devpost text. Documents only: no code, test, page or rule changes.
+
+- R1. THE documents SHALL state only what a file in this repo or a command run during this task shows, and SHALL label each claim in KIRO.md measured, inferred or not checked.
+- R2. WHEREVER the public demo https://daemon-game.pages.dev/ is mentioned, THE document SHALL say plainly that it is a static build (`npm run pages:build`) where the rules engine runs in the browser unchanged, the minds' lines come from a bank written ahead of time by the Kiro agents daemon-it and daemon-board, IT plays the engine's best-ranked plan, and the voices are clips made ahead of time; and that the repo (`npm start`) runs the Kiro agents live.
+- R3. `README.md` SHALL add the demo, how to build the static site and what differs from the live game, the four-line how to play, the voices and the new specs; and SHALL fix the test count, the how-to-play list and every "by the door".
+- R4. `KIRO.md` SHALL add the Dec 4 runs to "Who did what", daemon-pages and daemon-look to the specs table (counts read from their files), the line bank (calls and lines kept, from `docs/evidence/lines-calls.jsonl`) and the voice clips (from `docs/evidence/voices-calls.jsonl`).
+- R5. `docs/SUBMISSION.md` SHALL carry the same updates, the demo URL, and testing instructions that start with a 2-minute path on the public demo, then the repo path with live Kiro.
+- R6. THE REPO SHALL have `docs/DEVPOST_PASTE_FINAL.md` with one heading and one fenced block per Devpost field: name, tagline (at most 60 characters, count given), about (Devpost's seven headings, 500 to 800 words, count given), built with (at most 25 tags), testing instructions, Kiro write-up, pre-existing work and third-party disclosure, category, links (repo and video "not decided"), and an "Images" heading.
+- R7. THE documents SHALL NOT name "Claude" or "Claude Code" as the author of anything (say "another AI coding assistant"); the literal code names `claude-fallback` and the `claude` binary SHALL be described as a second assistant used as a logged fallback. No "door" in how-to-play text.
+- R8. THE documents SHALL say that one page fix (one line per camera sight line on the map, `web/app.js`) was made by hand at the owner's order.
+- R9. THE change SHALL touch only `README.md`, `KIRO.md`, `docs/SUBMISSION.md`, `docs/DEVPOST_PASTE_FINAL.md` and `.kiro/specs/daemon-docs-2/*`. It SHALL NOT touch `web/`, `test/`, `docs/DEVPOST_PASTE.md` or `data/`.
+- R10. WHEN the documents are written, `node --test test/*.test.js` SHALL be run last and its numbers used in the documents.

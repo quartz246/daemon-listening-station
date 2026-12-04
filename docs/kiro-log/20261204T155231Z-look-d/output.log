@@ -1,0 +1,180 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now the spec additions.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now index.html.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now style.css edits.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now app.js: drawRoom first.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now the title layout and scene.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now the subtitle strip, the legend and the footer tooltip in app.js.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now the tests.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All pass. A quick check that the layout test has teeth: print the numbers it measures, and run it against a broken layout.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The layout test catches a board put back at the centre of the aisle. Now the full suite:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Full suite passes (184 tests). Reviewing the app.js diff to confirm only the intended spots changed:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The diff has a map-beam change in `drawMap` that I did not write. Another session edited app.js during this run. I'll check the other files for foreign edits too.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All five Run D fixes are built and the spec is updated, but none of it has been seen in a browser. Nothing was rendered, so every claim about how a screen looks is an estimate.
+
+**Spec:** I added requirements 37–45, a "Run D" design section and tasks 22–29 to `.kiro/specs/daemon-look/`, and ticked them all.
+
+**Checks:**
+- **Measured:** `node --test test/*.test.js` passes, 184 of 184, including `pages.test.js` and the 7 new tests in `test/look.test.js`.
+- **Measured:** the new title-layout test fails when I put a board back at the far end of the aisle, as the old layout did. It reports "board 7's light shows 0.0 px outside the words".
+- **Measured:** `?v=` is now 39 on both links. The `.fine` paragraph text and `tools/pages-build.mjs` are unchanged.
+
+**What changed:**
+1. **Title.** The first story line and the warning line are gone, and the words sit in one 820 px column. Behind it is a soft scrim at 80% of `--ink` that fades out on all sides, and the cards now have a solid background.
+   - **Measured:** a new function, `titleLayout`, places the boards; the test runs it at 1440×900 and 1280×720 across 12 logo and column positions per size (24 runs). In every run:
+     - Ruby and Amber stand at the far left and right edges, in the lower third.
+     - The vanishing point is below the logo and inside the column's height.
+     - Sunny and Moss lie on the lines from the vanishing point to the front boards.
+     - No board touches the logo.
+     - Every light bar shows at least 12 px outside the column, not hidden by a nearer board.
+     - The light-off event only happens on boards wholly outside the column (Ruby and Amber).
+   - **Inferred:** the real logo and column positions fall inside those tested ranges. On a phone, the scene draws in a dimmed band at the top behind the logo; the test checks the layout maths for that, not how it looks.
+2. **Subtitle strip.** When the monitor frame would show a picture under 420 px high, the subtitle becomes a solid strip under the picture (two lines high, up to three, then it scrolls). This applies from 900 px wide; the phone keeps its own rule.
+   - **Inferred:** the 1280×720 picture is about 350 px high, so it gets the strip.
+   - **Inferred:** the strip cannot switch itself on and off, because the check measures the frame, not the picture.
+3. **Verdict buttons.** Each button stays on one line at 18 px; they sit side by side when both fit and stack when not.
+   - **Not checked:** I could not measure the IM Fell font, so I don't know whether they stand side by side or stacked at 1440 and 1280.
+4. **Legend.** A "What the lights mean" panel sits under the map with the four rows you gave. The BLINKING row appears from `min(badBulbs, puppet)`, counted from `S.unlock` like the help box. The panel is hidden under 900 px, and hidden whole when the column is too short to fit it.
+   - **Inferred:** it fits at 1440×900 and is hidden at 1280×720.
+5. **Footer.** From 900 px wide it is one line at 13 px with an ellipsis. Its text is unchanged, and the full text is in its tooltip.
+
+**Rules kept (measured, from the diff):** `playVoice`, `nextVoice`, `mindBadge` and `connect()` are untouched. No rule or engine message changed, and I started no server or browser.
+
+**Another session was working at the same time.**
+- **Measured:** while I worked, someone else changed the map beams in `drawMap` in `web/app.js` and created `.kiro/specs/daemon-docs-2/` and `docs/kiro-log/20261204T160111Z-docs-2/`. I left all of it alone.
+- **Inferred:** their app.js change survived my one-second backup and restore during the mutation check, because it is still in the file.
+
+Someone should open the title and the room at 1440×900, 1280×720 and 390×844 to confirm how they look.
