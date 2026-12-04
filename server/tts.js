@@ -50,10 +50,28 @@ export const VOICES = {
   narrator: { voice: 'sage', how: 'A narrator reading a found document about a haunted station: low, calm, ominous, unhurried.' },
 };
 
+// shared with tools/make-voices.mjs (the static page's clips), so the live game and the clips use the same voices
+export const voiceId = (who, text, dying = false) => createHash('sha256').update(`${who}|${dying}|${text}`).digest('hex').slice(0, 24);
+export function instructionsFor(who, dying = false) {
+  const v = VOICES[who] || VOICES.narrator;
+  return `${v.base === false ? '' : BASE + ' '}${v.how}${dying ? ' You are dying as you say this: your voice breaks apart, fading, the last breath of a mind being erased.' : ''}`;
+}
+// one OpenAI call: the mp3 buffer, or throws an Error with .status (the HTTP status) when OpenAI refuses
+export async function synth(who, text, { dying = false } = {}) {
+  const v = VOICES[who] || VOICES.narrator;
+  const r = await fetch('https://api.openai.com/v1/audio/speech', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: MODEL, voice: v.voice, input: text.slice(0, 600), instructions: instructionsFor(who, dying), response_format: 'mp3' }),
+  });
+  if (!r.ok) throw Object.assign(new Error('tts error ' + r.status), { status: r.status });
+  return Buffer.from(await r.arrayBuffer());
+}
+
 const pending = new Map(); // id -> { who, text, dying }
 export function register(who, text, { dying = false } = {}) {
   if (!ON || !text) return null;
-  const id = createHash('sha256').update(`${who}|${dying}|${text}`).digest('hex').slice(0, 24);
+  const id = voiceId(who, text, dying);
   pending.set(id, { who, text, dying });
   if (pending.size > 2000) pending.delete(pending.keys().next().value);
   return id;
@@ -65,20 +83,14 @@ export async function audioFor(id) {
   const job = pending.get(id);
   if (!job || !ON) return null;
   if (!openaiOk) { const w = await piper(job.text.slice(0, 600), job.who); if (w) writeFileSync(join(CACHE, id + '.wav'), w); return w; }
-  const v = VOICES[job.who] || VOICES.narrator;
-  const instructions = `${v.base === false ? '' : BASE + ' '}${v.how}${job.dying ? ' You are dying as you say this: your voice breaks apart, fading, the last breath of a mind being erased.' : ''}`;
-  const r = await fetch('https://api.openai.com/v1/audio/speech', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, voice: v.voice, input: job.text.slice(0, 600), instructions, response_format: 'mp3' }),
-  });
-  if (!r.ok) {
-    console.error('tts error', r.status);
-    if (r.status === 401 || r.status === 403) { openaiOk = false; console.error('openai voice key rejected; using Piper'); }
+  let buf;
+  try { buf = await synth(job.who, job.text, { dying: job.dying }); } catch (e) {
+    if (e.status === undefined) throw e;            // a network error, as before
+    console.error('tts error', e.status);
+    if (e.status === 401 || e.status === 403) { openaiOk = false; console.error('openai voice key rejected; using Piper'); }
     if (!HAS_PIPER) return null;
     const w = await piper(job.text.slice(0, 600), job.who); if (w) writeFileSync(join(CACHE, id + '.wav'), w); return w;
   }
-  const buf = Buffer.from(await r.arrayBuffer());
   writeFileSync(f, buf);
   return buf;
 }

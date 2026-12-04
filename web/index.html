@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="mystery-32">
+<html lang="en" data-build="mystery-33">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,7 +7,7 @@
 <title>DAEMON — The Listening Station</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Special+Elite&family=VT323&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
 <div id="grain"></div><div id="vignette"></div>
@@ -24,10 +24,10 @@
       <p class="dread">Every night IT sneaks out and erases one mind. Find IT before only two are left.</p>
     </div>
     <ol class="steps">
-      <li><span class="ic">💡</span><span><b>Light ON</b> means that mind is at home.</span></li>
-      <li><span class="ic">🌙</span><span>To erase someone, IT must leave home, so <b>its light goes OFF</b>. Sleepy minds turn theirs off too.</span></li>
-      <li><span class="ic">📼</span><span>Each morning, watch <b>3 videos</b> from the cameras. Light <b>ON</b> when someone was erased? Not IT!</span></li>
-      <li><span class="ic">✓</span><span>Mark who is <b>not IT</b>. When you know, press <b>I know who IT is!</b> Wrong guess: IT erases a friend.</span></li>
+      <li><span class="ic">💡</span><span><b>Light ON</b> when someone was erased = that mind was at home. <b>Not IT.</b></span></li>
+      <li><span class="ic">🌙</span><span><b>Light OFF</b> = asleep… or IT, out of its machine.</span></li>
+      <li><span class="ic">📼</span><span>Watch <b>3 videos</b> each morning. Tick the minds that are <b>not IT</b>.</span></li>
+      <li><span class="ic">🤥</span><span><b>IT lies</b>, and learns a new trick each night. When you are sure, press <b>I know who IT is!</b></span></li>
     </ol>
     <p class="warn">IT lies, and it learns a new trick every night. A helper will tell you each trick.</p>
     <button id="enter" class="big">Play</button>
@@ -51,8 +51,8 @@
     <aside class="col left">
       <div class="panel map-panel">
         <h3>The aisle</h3>
-        <svg id="map" viewBox="0 0 400 640" aria-label="aisle map"></svg>
-        <p class="hint">Tap a machine to look through its camera. The lines show what each camera can see.</p>
+        <svg id="map" viewBox="0 0 400 580" preserveAspectRatio="xMidYMin meet" aria-label="aisle map"></svg>
+        <p class="hint">Tap a machine to look through its camera.</p>
       </div>
     </aside>
 
@@ -73,7 +73,7 @@
     <aside class="col right">
       <div class="panel death" id="death"></div>
       <div class="panel notebook">
-        <h3>Suspects <small>tick ☑ when you are sure a mind is not IT</small></h3>
+        <h3>Suspects <small>tick who is not IT</small></h3>
         <div id="book"></div>
       </div>
       <div class="verdict">
@@ -89,7 +89,7 @@
   <div class="night-wrap">
     <p id="night-title">Night</p>
     <p id="night-sub">Shh. The lights are going out. IT is moving…</p>
-    <svg id="night-map" viewBox="0 0 400 640"></svg>
+    <svg id="night-map" viewBox="0 0 400 580"></svg>
     <pre id="night-term" class="term"></pre>
   </div>
 </section>
@@ -118,9 +118,14 @@
 <!-- END -->
 <section id="end" class="screen">
   <div class="end-wrap">
-    <h2 id="end-title"></h2>
-    <p id="end-sub"></p>
-    <p id="end-it" class="it-quote"></p>
+    <div class="end-head">
+      <canvas id="end-board" width="460" height="330" aria-hidden="true"></canvas>
+      <div class="end-words">
+        <h2 id="end-title"></h2>
+        <p id="end-sub"></p>
+        <p id="end-it" class="it-quote"></p>
+      </div>
+    </div>
     <div id="reveal"></div>
     <button id="again" class="big">Play again</button>
   </div>
@@ -129,6 +134,6 @@
 <footer class="minds-foot">IT and every board's mind are Kiro agents (daemon-it, daemon-board).</footer>
 
 <div id="flash"></div>
-<script src="app.js?v=36"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>

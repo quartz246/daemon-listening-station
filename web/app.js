@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
-  // map centres in the viewBox 0 0 400 640; each machine is 150x100 (spec daemon-look R11)
+  // map centres in the viewBox 0 0 400 580; each machine is 150x100 (spec daemon-look R11, R26)
   const POS = { 1: [89, 505], 3: [89, 355], 5: [89, 205], 2: [311, 505], 4: [311, 355], 6: [311, 205], 7: [200, 70] };
   const S = {
     minds: {}, sees: {}, hours: [1, 2, 3, 4, 5, 6], rules: {},
@@ -108,12 +108,12 @@
   }
   // voices: minds through a small speaker; IT through a ring modulator with a second, slower voice under it
   const vq = []; let vPlaying = false; const vcache = {};
-  function playVoice(id, opts = {}) { if (!id || !A.ctx) return; vq.push([id, opts]); if (!vPlaying) nextVoice(); }
+  function playVoice(id, opts = {}) { if (!id || !A.ctx) return; const ids = [].concat(id).filter((x) => typeof x === 'string' && x); ids.forEach((v, i) => vq.push([v, i < ids.length - 1 ? { ...opts, gap: 60 } : opts])); if (ids.length && !vPlaying) nextVoice(); }
   async function nextVoice() {
     const item = vq.shift(); if (!item) { vPlaying = false; return; } vPlaying = true;
     const [id, opts] = item;
     try {
-      const audio = vcache[id] || (vcache[id] = await A.ctx.decodeAudioData(await (await fetch('/tts/' + id)).arrayBuffer()));
+      const audio = vcache[id] || (vcache[id] = await A.ctx.decodeAudioData(await (await fetch(window.DaemonLocal ? 'voices/' + id + '.mp3' : '/tts/' + id)).arrayBuffer()));
       const src = A.ctx.createBufferSource(); src.buffer = audio;
       const out = A.ctx.createGain(); out.gain.value = 1.15;
       if (opts.it) {
@@ -121,12 +121,12 @@
         const dry = A.ctx.createGain(); dry.gain.value = 0.55; src.connect(dry).connect(out); src.connect(ring).connect(out);
         const low = A.ctx.createBufferSource(); low.buffer = audio; low.playbackRate.value = 0.71; const lg = A.ctx.createGain(); lg.gain.value = 0.28; low.connect(lg).connect(A.verb); low.start();
         const wet = A.ctx.createGain(); wet.gain.value = 0.7; out.connect(wet).connect(A.verb); out.connect(A.master);
-        src.onended = () => { car.stop(); setTimeout(nextVoice, 500); };
+        src.onended = () => { car.stop(); setTimeout(nextVoice, opts.gap ?? 500); };
       } else {
         const lp = A.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500;
         const hp = A.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 150;
         src.connect(hp).connect(lp).connect(out); out.connect(A.master); const wet = A.ctx.createGain(); wet.gain.value = 0.3; out.connect(wet).connect(A.verb);
-        src.onended = () => setTimeout(nextVoice, 350);
+        src.onended = () => setTimeout(nextVoice, opts.gap ?? 350);
       }
       src.start();
     } catch { setTimeout(nextVoice, 100); }
@@ -148,6 +148,8 @@
   // The PCB body is drawn once per size into a cache. Each frame adds only the light bar, its glow (a cached sprite
   // per colour, drawn additively onto the board and whatever is below it) and the lens. Returns { lit, ty }.
   const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  // the canvas font: VT323, or the size-adjusted local fallback from style.css when Google Fonts did not load (spec daemon-look R35)
+  const CVT = 'VT323, "VT323 Fallback", monospace';
   const BODIES = new Map(), GLOWS = new Map();
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function glowSprite(col) {
@@ -265,7 +267,7 @@
   }
   // centred words that wrap to a second line rather than run into a neighbour; returns the last baseline
   function caption(c, text, cx, y, px, maxW, fill) {
-    c.font = `${px}px VT323, monospace`; c.fillStyle = fill;
+    c.font = `${px}px ${CVT}`; c.fillStyle = fill;
     if (c.measureText(text).width <= maxW) { c.fillText(text, cx, y); return y; }
     const words = text.split(' '); let a = '', i = 0;
     for (; i < words.length; i++) { const next = a ? a + ' ' + words[i] : words[i]; if (a && c.measureText(next).width > maxW) break; a = next; }
@@ -345,9 +347,10 @@
     }
     c.drawImage(cv, 0, 0);
   }
-  // the camera's view: each machine it watches, large, on a shelf, its light falling on the shelf and the floor
+  // the camera's view: each machine it watches, large, on a shelf, its light falling on the shelf and the floor.
+  // 325x212 (25% larger than before), centred at 0.43 H so the words under it end above the subtitle (spec daemon-look R34)
   function drawBoard(c, W, H, s, tg, i, t, spec, small) {
-    const one = spec.targets.length === 1, cx = one ? W / 2 : W * (0.29 + 0.42 * i), bw = 260 * s, bh = 170 * s, x = cx - bw / 2, y = H * 0.46 - bh / 2;
+    const one = spec.targets.length === 1, cx = one ? W / 2 : W * (0.29 + 0.42 * i), bw = 325 * s, bh = 212 * s, x = cx - bw / 2, y = H * 0.43 - bh / 2;
     const flick = isFlicker(tg.cols);
     const cols = flick ? [-tg.cols[0]] : tg.cols, gone = cols === null, two = cols && cols.length > 1;
     const state = gone ? 'gone' : !cols.length ? 'off' : flick ? 'blink' : two ? 'two' : 'on';
@@ -368,8 +371,10 @@
     }
     c.textAlign = 'left'; c.shadowBlur = 0;
   }
-  // the wide shot from the door: near machines big, Plum at the far end; lights as they are now (spec daemon-look R14)
-  const WIDE = [[7, 0.5, 0.29, 72], [5, 0.41, 0.37, 96], [6, 0.59, 0.37, 96], [3, 0.31, 0.47, 140], [4, 0.69, 0.47, 140], [1, 0.17, 0.63, 200], [2, 0.83, 0.63, 200]];
+  // the wide shot of the aisle: near machines big, Plum at the far end; lights as they are now (spec daemon-look R14, R31).
+  // Placed so that, even at the 40 px floor of the canvas font, every name (and "ERASED" under it) ends above 0.78 H
+  // and clears the boards beside it; the display lines at the top stay free.
+  const WIDE = [[7, 0.5, 0.235, 72], [5, 0.412, 0.31, 96], [6, 0.588, 0.31, 96], [3, 0.295, 0.41, 140], [4, 0.705, 0.41, 140], [1, 0.145, 0.51, 200], [2, 0.855, 0.51, 200]];
   function drawWide(c, W, H, s, t, small) {
     const names = [];
     for (const [m, fx, fy, b] of WIDE) {   // far to near, so the near machines stand in front
@@ -381,16 +386,16 @@
     }
     if (small) return;
     c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 4 * s;
-    for (const [m, cx, by, b, on] of names) {
-      const px = fpx(Math.max(20, 30 * b / 200), s), txt = name(m).toUpperCase();
-      caption(c, txt, cx, by + px, px, W, on ? ink(m) : 'rgba(160,170,166,.95)');
-      if (!on) { const w = c.measureText(txt).width; c.fillStyle = 'rgba(255,138,152,.95)'; c.fillRect(cx - w / 2 - 3 * s, by + px * 0.62, w + 6 * s, Math.max(2, 2.5 * s)); }
+    for (const [m, cx, by, b, on] of names) {   // an erased machine: its name, and under it ERASED in red (not struck through)
+      const px = fpx(Math.max(20, 30 * b / 200), s), pe = Math.round(px * 0.8);
+      const ty = caption(c, name(m).toUpperCase(), cx, by + px, px, W, on ? ink(m) : 'rgba(190,200,196,.95)');
+      if (!on) caption(c, 'ERASED', cx, ty + pe * 1.1, pe, W, 'rgba(255,120,135,.98)');
     }
     c.textAlign = 'left'; c.shadowBlur = 0;
   }
   // something stands beside the machine that is being emptied. It has no face you could name.
   function drawPresence(c, W, H, s, i, t) {
-    const cx = W * (0.29 + 0.42 * i) + 150 * s, top = H * 0.2;
+    const cx = W * (0.29 + 0.42 * i) + 182 * s, top = H * 0.2;   // just beyond the right edge of the 325-wide board
     const g = c.createLinearGradient(cx, top, cx, H * 0.95); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.3, 'rgba(0,0,0,.8)'); g.addColorStop(1, 'rgba(0,0,0,.5)');
     c.fillStyle = g; c.beginPath(); c.moveTo(cx - 30 * s, H * 0.95); c.quadraticCurveTo(cx - 60 * s, top + 80 * s, cx, top); c.quadraticCurveTo(cx + 70 * s, top + 120 * s, cx + 40 * s, H * 0.95); c.fill();
     c.fillStyle = 'rgba(230,230,210,.55)'; for (let k = 0; k < 9; k++) { const a = k * 2.4 + t / 2000; c.fillRect(cx + Math.cos(a) * 16 * s, top + 60 * s + Math.sin(a * 1.7) * 30 * s + k * 4 * s, 2 * s, 2 * s); }
@@ -403,13 +408,17 @@
       c.globalAlpha = 0.5; c.fillStyle = '#d8d2bf'; c.beginPath(); c.ellipse(W / 2, H / 2, 58 * s, 58 * s, 0, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#000'; c.beginPath(); c.ellipse(W / 2, H / 2, 8 * s, 46 * s, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
     }
-    if (ph > 0.4 && ph < 0.44) { c.font = `${46 * s}px VT323, monospace`; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,.35)'; c.fillText(['I AM IN THE WIRE', 'YOU ARE ALSO NOISE', 'LOOK CLOSER'][((t / 2600) | 0) % 3], W / 2, H * 0.3); c.textAlign = 'left'; }
+    if (ph > 0.4 && ph < 0.44) { c.font = `${46 * s}px ${CVT}`; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,.35)'; c.fillText(['I AM IN THE WIRE', 'YOU ARE ALSO NOISE', 'LOOK CLOSER'][((t / 2600) | 0) % 3], W / 2, H * 0.3); c.textAlign = 'left'; }
   }
   function osd(c, W, H, s, spec, t) {
     const f1 = fpx(30, s), y1 = 16 * s + f1, y2 = y1 + f1 * 1.12;
-    c.font = `${f1}px VT323, monospace`; c.fillStyle = 'rgba(235,242,235,.96)'; c.shadowColor = '#000'; c.shadowBlur = 4 * s;
+    c.font = `${f1}px ${CVT}`; c.fillStyle = 'rgba(235,242,235,.96)'; c.shadowColor = '#000'; c.shadowBlur = 4 * s;
     const blink = ((t / 600) | 0) % 2 === 0;
-    if (spec.eye != null) c.fillText(spec.eye === 0 ? 'YOUR CAMERA (BY THE DOOR)' : `${name(spec.eye).toUpperCase()}'S CAMERA`, 28 * s, y1);
+    if (spec.eye != null) c.fillText(spec.eye === 0 ? 'YOUR CAMERA' : `${name(spec.eye).toUpperCase()}'S CAMERA`, 28 * s, y1);
+    if (spec.mode === 'wide') {   // the wide shot's display, where a camera's name sits; the tap line fades slowly (spec daemon-look R31)
+      c.fillText('THE AISLE · LIVE', 28 * s, y1);
+      c.globalAlpha = RM.matches ? 1 : 0.7 + 0.3 * Math.sin(t / 700); c.fillText('TAP A MACHINE TO LOOK THROUGH ITS CAMERA', 28 * s, y2); c.globalAlpha = 1;
+    }
     const right = spec.mode === 'live' ? (blink ? '● LIVE NOW' : '  LIVE NOW') : spec.mode === 'play' ? (spec.elapsed > 9000 ? '❚❚ VIDEO' : '▶ VIDEO') : spec.mode === 'pending' ? 'LOADING' : '';
     c.textAlign = 'right'; c.fillStyle = spec.mode === 'live' ? 'rgba(255,90,100,.98)' : 'rgba(235,242,235,.96)'; c.fillText(right, W - 28 * s, y1); c.textAlign = 'left';
     c.fillStyle = 'rgba(235,242,235,.96)';
@@ -419,15 +428,11 @@
       c.fillText(`NIGHT ${spec.night} · ${dd ? 'WHEN ' + name(dd.victim).toUpperCase() + ' WAS ERASED' : spec.hour + ' A.M.'}`, 28 * s, y2);
       c.textAlign = 'right'; c.fillText(`0${spec.hour}:00:${pad(secs)}`, W - 28 * s, y2); c.textAlign = 'left';
     } else if (spec.mode === 'live') { const d = new Date(); c.fillText(`MORNING   ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`, 28 * s, y2); }
-    c.font = `${fpx(44, s)}px VT323, monospace`; c.textAlign = 'center';
+    c.font = `${fpx(44, s)}px ${CVT}`; c.textAlign = 'center';
     const who = spec.eye ? name(spec.eye).toUpperCase() : '';
     const big = { shut: `CAMERA SHUT · ${who} WAS ASLEEP`, blind: 'STATIC · IT BROKE THIS VIDEO', nosignal: 'NO SIGNAL · ERASED', standby: spec.eye === 0 ? 'POINT YOUR CAMERA AT A MACHINE' : 'TAP A MACHINE TO LOOK', pending: 'LOADING VIDEO' + '.'.repeat(1 + (((t / 400) | 0) % 3)) }[spec.mode];
     if (big && (spec.mode !== 'blind' || blink)) c.fillText(big, W / 2, H / 2 + (spec.mode === 'pending' ? 0 : 14 * s));
-    if (spec.mode === 'pending') { c.font = `${fpx(26, s)}px VT323, monospace`; c.fillText(`NIGHT ${spec.night} · 0${spec.hour}:00`, W / 2, H / 2 + 40 * s); }
-    if (spec.mode === 'wide') {   // the wide shot's one line, low, fading slowly in and out
-      c.font = `${fpx(34, s)}px VT323, monospace`; c.globalAlpha = 0.62 + 0.38 * Math.sin(t / 700); c.fillStyle = '#f6efdc';
-      c.fillText('TAP A MACHINE TO LOOK THROUGH ITS CAMERA', W / 2, H * 0.88); c.globalAlpha = 1;
-    }
+    if (spec.mode === 'pending') { c.font = `${fpx(26, s)}px ${CVT}`; c.fillText(`NIGHT ${spec.night} · 0${spec.hour}:00`, W / 2, H / 2 + 40 * s); }
     c.textAlign = 'left'; c.shadowBlur = 0;
   }
 
@@ -490,11 +495,52 @@
   }
   function selectEye(m) { S.sel = m; MON.mode = 'live'; MON.eye = m; MON.tape = null; S.lastTape = null; $('#sub').innerHTML = ''; clunk(); renderAll(); }
 
-  // ================= title static =================
-  (function titleStatic() {
-    const c = $('#title-static'), x = c.getContext('2d');
-    const tick = () => { if ($('#title').classList.contains('on')) { c.width = 320; c.height = 200; x.drawImage(NOISE[(Math.random() * NOISE.length) | 0], 0, 0); } setTimeout(tick, 90); };
-    tick();
+  // ================= the title: a living picture of the aisle (spec daemon-look R8, R9) =================
+  // There is no hello before the game starts, so the title keeps its own copy of the seven names and colours
+  // (the same values as MINDS in server/mystery.js; test/look.test.js checks they match).
+  const TITLE_MINDS = { 1: ['Ruby', '#ff3b3b'], 2: ['Amber', '#ff9f1c'], 3: ['Sunny', '#ffe14d'], 4: ['Moss', '#3dff8a'], 5: ['Mint', '#2ec4ff'], 6: ['Sky', '#5b6cff'], 7: ['Plum', '#c45bff'] };
+  (function titleScene() {
+    const c = $('#title-static'), x = c.getContext('2d'), T = $('#title');
+    const CYCLE = 6000, FRAME = 1000 / 30, ORDER = [1, 6, 3, 2, 7, 4, 5];
+    let last = -1e9, t0 = 0;
+    // the canvas follows the window, at most 1.5 pixels per CSS pixel and 1920x1440 in all
+    const fit = () => {
+      const cw = c.clientWidth, ch = c.clientHeight; if (!cw || !ch) return;
+      const r = Math.min(window.devicePixelRatio || 1, 1.5, 1920 / cw, 1440 / ch), w = Math.round(cw * r), h = Math.round(ch * r);
+      if (w === c.width && h === c.height) return;
+      ROOMS.delete(c.width + 'x' + c.height); c.width = w; c.height = h;
+    };
+    // something dark walks past the machine whose light went out: a soft black shape with no face
+    function passer(bx, by, bw, bh, f) {
+      const still = RM.matches, cx = still ? bx + bw / 2 : bx - bw * 0.5 + f * bw * 2, a = Math.min(1, Math.sin(f * Math.PI) * (still ? 1 : 2.2));
+      const top = by - bh * 0.9, bot = by + bh * 1.6, hw = bw * 0.26;
+      const g = x.createLinearGradient(0, top, 0, bot); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.3, `rgba(0,0,0,${0.88 * a})`); g.addColorStop(1, `rgba(0,0,0,${0.5 * a})`);
+      x.fillStyle = g; x.beginPath(); x.moveTo(cx - hw, bot); x.quadraticCurveTo(cx - hw * 1.6, top + bh * 0.8, cx, top); x.quadraticCurveTo(cx + hw * 1.8, top + bh, cx + hw * 1.1, bot); x.fill();
+    }
+    // the wide shot of drawWide, with the title's own colours; every 6 s one light stutters, goes out, something passes, it comes back
+    function draw(t) {
+      const W = c.width, H = c.height, s = Math.min(W / 960, H / 600), p = t % CYCLE, who = ORDER[Math.floor(t / CYCLE) % ORDER.length];
+      x.save(); drawRoom(x, W, H, s);
+      for (const [m, fx, fy, b] of WIDE) {
+        const col = TITLE_MINDS[m][1], k = b / 230, bw = b * s, bh = bw * 150 / 230, bx = W * fx - bw / 2, by = H * fy - bh / 2, ev = m === who;
+        const state = !ev || p < 2600 || p >= 5000 ? 'on' : p < 3000 && !RM.matches ? 'blink' : 'off';
+        shelf(x, bx - bw * 0.12, by + bh, bw * 1.24, s * k * 1.4);
+        const { lit } = boardArt(x, bx, by, bw, bh, { color: col, state, t, phase: m });
+        if (lit) pool(x, col, W * fx, by + bh + 6 * s * k, bw * 0.75, 0.3);
+        if (ev && p >= 3100 && p < 4900) passer(bx, by, bw, bh, (p - 3100) / 1800);
+      }
+      x.fillStyle = 'rgba(3,6,7,.3)'; x.fillRect(0, 0, W, H);   // a little dimmer than the monitor: the words sit on top
+      x.restore();
+    }
+    // runs only while the title is shown, at 30 frames a second at most; stops for good when the game starts
+    function loop(now) {
+      if (!T.classList.contains('on')) { ROOMS.delete(c.width + 'x' + c.height); c.width = c.height = 1; return; }
+      requestAnimationFrame(loop);
+      if (now - last < FRAME - 1) return;   // the 1 ms slack keeps 30 a second on a 60 Hz screen
+      last = now; if (!t0) t0 = now;
+      fit(); draw(now - t0);
+    }
+    requestAnimationFrame(loop);
   })();
 
   // ================= connection =================
@@ -555,14 +601,19 @@
 
   // ================= night: the map breathes, IT types =================
   let nightTimer = null, termTimer = null;
-  const TERM = ['> lights going out...', '> someone is awake', '> listening', '> the static is counting', '> a door opens in the wires', '> who is reading this?', '> I am not who I was', '> it is warm in the wires', '> one light is moving', '> 7 minds. 7 minds.', '> sleep, detective', '> I can hear you breathing', '> the hum is getting louder', '> do not look at the screen', '> almost there', '> shhh'];
+  const TERM = ['> lights going out...', '> someone is awake', '> listening', '> the static is counting', '> a crack opens in the wires', '> who is reading this?', '> I am not who I was', '> it is warm in the wires', '> one light is moving', '> 7 minds. 7 minds.', '> sleep, detective', '> I can hear you breathing', '> the hum is getting louder', '> do not look at the screen', '> almost there', '> shhh'];
   function term(line, red = false) { const p = $('#night-term'); const s = document.createElement('span'); if (red) s.className = 'r'; s.textContent = line + '\n'; p.appendChild(s); while (p.childNodes.length > 14) p.removeChild(p.firstChild); }
   function startNight(n) {
     S.phase = 'night'; show('#night'); $('#night-title').textContent = 'Night ' + n; $('#night-term').innerHTML = ''; S.lastTape = null;
     const svg = $('#night-map'); drawMap(svg, { interactive: false });
-    const lamps = [...svg.querySelectorAll('.lamp')];
+    const lamps = [...svg.querySelectorAll('.lamp')], dark = new Set();
     clearInterval(nightTimer); clearInterval(termTimer);
-    nightTimer = setInterval(() => { for (const l of lamps) l.style.opacity = Math.random() < 0.3 ? 0.05 : 0.4 + Math.random() * 0.6; }, 380);
+    // every 0.4 s one more light goes out; once three are dark, one of the others comes back (spec daemon-look R21)
+    nightTimer = setInterval(() => {
+      const lit = lamps.filter((l) => !dark.has(l)), out = lit[(Math.random() * lit.length) | 0];
+      if (out) { dark.add(out); out.style.opacity = 0.05; }
+      if (dark.size > 3 || !lit.length) { const back = [...dark].filter((l) => l !== out), l = back[(Math.random() * back.length) | 0]; if (l) { dark.delete(l); l.style.opacity = 1; } }
+    }, 400);
     let i = (Math.random() * TERM.length) | 0;
     termTimer = setInterval(() => { const red = Math.random() < 0.18; term(TERM[i++ % TERM.length], red); if (red) whisper(1.2); }, 900);
     heartbeat(); setTimeout(heartbeat, 1200);
@@ -610,13 +661,11 @@
       for (const [o, a] of [[0, 0.75], [0.4, 0.3], [1, 0]]) el('stop', { offset: o, 'stop-color': color(m), 'stop-opacity': a }, g);
     }
     const soft = el('filter', { id: id + '-soft', x: '-30%', y: '-30%', width: '160%', height: '160%' }, defs); el('feGaussianBlur', { stdDeviation: '6' }, soft);
-    // walls, shelves and the door
-    el('path', { d: 'M4 600 V6 H396 V600', fill: 'none', stroke: '#2a3f43', 'stroke-width': 2 }, svg);
+    // the walls and the shelves; the seven machines fill the viewBox 0 0 400 580 (no door: spec daemon-look R25, R26)
+    el('rect', { x: 4, y: 6, width: 392, height: 568, rx: 4, fill: 'none', stroke: '#2a3f43', 'stroke-width': 2 }, svg);
     for (const [sx, sy] of [[6, 557], [228, 557], [6, 407], [228, 407], [6, 257], [228, 257], [117, 122]]) {
       el('rect', { x: sx, y: sy, width: 166, height: 7, fill: '#2b3b3a' }, svg); el('rect', { x: sx, y: sy, width: 166, height: 1.4, fill: '#5b7571' }, svg);
     }
-    el('line', { x1: 150, y1: 604, x2: 250, y2: 604, stroke: '#e6c27a', 'stroke-width': 3, 'stroke-dasharray': '8 6' }, svg);
-    const door = el('text', { x: 200, y: 630, 'text-anchor': 'middle', class: 'm-door' }, svg); door.textContent = 'DOOR';
     const d = latest(); const blindEye = interactive && d ? d.blind : null;
     // every camera's sight lines, faint and dashed, under the boards
     const lines = el('g', {}, svg);
@@ -642,12 +691,13 @@
       el('rect', { x: 6, y: 27, width: nw, height: 25, rx: 3, fill: 'rgba(0,0,0,.6)' }, g);
       const t = el('text', { x: 11, y: 45, class: 'm-name', fill: dead ? '#a3b3ad' : ink(m) }, g); t.textContent = name(m);
       const gid = el('text', { x: 142, y: 80, 'text-anchor': 'end', class: 'm-id' }, g); gid.textContent = 'G' + m;
-      if (dead) {
+      if (dead) {   // the name struck on its label, and ERASED on its own line under it (spec daemon-look R32)
         el('line', { x1: 8, y1: 39, x2: nw + 4, y2: 39, stroke: '#ff8a98', 'stroke-width': 2.2 }, g);
-        const c = el('text', { x: 142, y: 45, 'text-anchor': 'end', class: 'gone-mark' }, g); c.textContent = 'ERASED';
         el('rect', { x: 9, y: 7, width: 106, height: 13, rx: 3, fill: '#151717', stroke: '#262929' }, g);
         el('path', { d: 'M44 0L54 26L47 40L66 62L60 78L72 100M54 26L76 34L84 30', fill: 'none', stroke: '#000', 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
         el('path', { d: 'M45.2 0L55.2 26L48.2 40L67.2 62L61.2 78L73.2 100M55.2 26L77.2 34L85.2 30', fill: 'none', stroke: 'rgba(210,210,200,.3)', 'stroke-width': 1 }, g);
+        el('rect', { x: 6, y: 56, width: 58, height: 21, rx: 3, fill: 'rgba(0,0,0,.72)' }, g);
+        const c = el('text', { x: 11, y: 72, class: 'gone-mark' }, g); c.textContent = 'ERASED';
       } else {
         if (m === blindEye) { const c = el('text', { x: 142, y: 45, 'text-anchor': 'end', class: 'blind-mark' }, g); c.textContent = 'BLINDED'; }
         else if (mine) { const c = el('text', { x: 142, y: 45, 'text-anchor': 'end', class: 'mine-mark' }, g); c.textContent = 'NOT IT'; }
@@ -680,7 +730,14 @@
         g.addEventListener('pointerleave', () => beams[m] && S.sel !== m && beams[m].classList.remove('on'));
       }
     }
-    if (interactive && S.watch && alive(S.watch)) { const [wx, wy] = POS[S.watch]; el('path', { d: `M200 604 L${wx} ${wy + 50}`, class: 'eye-line door-line' }, lines); }
+    // the machine the player's own camera films tonight: a gold badge on its top-left corner (spec daemon-look R27)
+    const wg = interactive && S.watch && alive(S.watch) ? boards.querySelector(`[data-m="${S.watch}"]`) : null;
+    if (wg) {
+      const bdg = el('g', { class: 'cam-badge' }, wg);
+      const r = el('rect', { x: 2, y: -15, width: 128, height: 24, rx: 5, fill: '#e6c27a', stroke: '#fff0c4', 'stroke-width': 1 }, bdg);
+      const tx = el('text', { x: 8, y: 3, class: 'cam-mark' }, bdg); tx.textContent = '🎯 YOUR CAMERA';
+      const tw = tx.getComputedTextLength ? tx.getComputedTextLength() : 0; if (tw > 40) r.setAttribute('width', Math.ceil(tw + 13));
+    }
     if (interactive && S.sel) for (const p of svg.querySelectorAll(`.eye-line[data-w="${S.sel}"]`)) p.classList.add('hot');
   }
 
@@ -741,8 +798,8 @@
     renderAll(); playTape(tp, true);
   }
   // which mind spoke: the server tags each answer with provider "kiro" or "claude-fallback", the static page's host with
-  // "kiro-bank" (a line written ahead of time by Kiro); no tag, no badge
-  const mindBadge = (p) => (p === 'kiro' ? ' <span class="mind-badge">Kiro</span>' : p === 'kiro-bank' ? ' <span class="mind-badge">written by Kiro</span>' : p === 'claude-fallback' ? ' <span class="mind-badge fallback">Claude fallback</span>' : '');
+  // "kiro-bank" (a line written ahead of time by Kiro: no badge); no tag, no badge
+  const mindBadge = (p) => (p === 'kiro' ? ' <span class="mind-badge">Kiro</span>' : p === 'claude-fallback' ? ' <span class="mind-badge fallback">Claude fallback</span>' : '');
   function playTape(tp, first = false) {
     MON.mode = 'tape'; MON.tape = tp; MON.eye = tp.witness; MON.t0 = performance.now(); $('#sub').innerHTML = ''; clunk(); S.lastTape = tp; renderCoach();
     if (tp.blinded) whisper(2.2);
@@ -851,16 +908,11 @@
   $('#help-btn').onclick = () => {
     const U = S.unlock || { blind: 2, badBulbs: 3, puppet: 3 }; const tr = ['blind', 'badBulbs', 'puppet'].filter((k) => S.night >= U[k]);
     $('#help-text').innerHTML = `<h3>How to play</h3><ol class="help-list">
-      <li>💡 <b>Light ON</b> = that mind is at home.</li>
-      <li>🌙 To erase someone, IT must leave home, so <b>its light goes OFF</b>. Sleepy minds also turn their light off for one hour.</li>
-      <li>🎭 IT wears a <b>costume colour</b> when it erases someone. Two colours in one machine = IT was there. The costume is <b>never IT's own colour</b>.</li>
-      <li>📷 Every machine has a camera that watches two others. The lines on the map show which.</li>
-      <li>📼 Each morning, watch <b>3 videos</b> of the moment someone was erased.</li>
-      <li>🤥 <b>IT lies.</b> Its own video can be fake. If two videos disagree, one is fake.</li>
-      <li>🗣 The erased mind's last words tell you one mind that is <b>not</b> IT.</li>
-      <li>🎯 You have your own camera too. Point it at one machine each day; it films that machine at night.</li>
-      <li>✓ Mark the minds you are sure are <b>not IT</b>. When you know, press <b>I know who IT is!</b> A wrong guess lets IT erase another mind.</li>
-      <li>⏳ If only two minds are left, IT wins.</li></ol>
+      <li>💡 <b>Light ON</b> when someone was erased = that mind was at home. <b>Not IT.</b></li>
+      <li>🌙 <b>Light OFF</b> = asleep… or IT, out of its machine.</li>
+      <li>📼 Watch <b>3 videos</b> each morning. Tick the minds that are <b>not IT</b>.</li>
+      <li>🤥 <b>IT lies</b>, and learns a new trick each night. When you are sure, press <b>I know who IT is!</b></li></ol>
+      <p class="help-quiet">Only two minds left = IT wins.</p>
       ${tr.length ? `<h3>IT's tricks so far</h3>${tr.map((k) => `<p>${TRICKS[k]}</p>`).join('')}` : '<p class="nb-tip">IT will learn new tricks. Each one is explained when it happens.</p>'}`;
     $('#help').hidden = false;
   };
@@ -887,14 +939,35 @@
   $('#sleep-btn').onclick = () => { S.pending = true; renderAll(); send({ type: 'sleep' }); };
 
   // ================= end =================
+  // the board IT wore, large: lit in its own colour and its last costume colour if IT got away, dark and full of static if
+  // the detective found it (spec daemon-look R23). Redrawn at 30 frames a second at most, only while the end screen is shown.
+  function endBoard(m) {
+    const c = $('#end-board'), x = c.getContext('2d'), scr = $('#end'), W = c.width, H = c.height, won = m.result === 'won', FRAME = 1000 / 30;
+    const plan = m.nights && m.nights.length ? m.nights[m.nights.length - 1].plan : null, mask = plan && plan.mask !== m.killer ? plan.mask : null;
+    const bw = 300, bh = 196, bx = (W - bw) / 2, by = 30, col = color(m.killer);
+    let prev = -1e9;
+    const draw = (t) => {
+      x.clearRect(0, 0, W, H);
+      shelf(x, bx - 40, by + bh, bw + 80, 1.3);
+      if (!won) pool(x, col, W / 2, by + bh + 24, bw * 0.8, 0.3);
+      boardArt(x, bx, by, bw, bh, { color: col, color2: mask ? color(mask) : null, state: won ? 'gone' : mask ? 'two' : 'on', t, phase: m.killer,
+        label: name(m.killer).toUpperCase(), labelColor: ink(m.killer), sub: won ? 'IT IS STATIC NOW' : 'IT IS STILL HERE', subColor: won ? '#c9d4cf' : '#ff9aa6', px: 36, spx: 26, maxW: W - 20 });
+      if (won) {   // what is left of IT: snow on a dead board
+        x.save(); rr(x, bx, by, bw, bh, 10); x.clip(); x.globalAlpha = 0.3; x.globalCompositeOperation = 'screen';
+        x.drawImage(NOISE[RM.matches ? 0 : (Math.random() * NOISE.length) | 0], bx, by, bw, bh); x.restore();
+      }
+    };
+    const loop = (now) => { if (!scr.classList.contains('on')) return; requestAnimationFrame(loop); if (now - prev < FRAME - 1) return; prev = now; draw(now); };
+    requestAnimationFrame(loop);
+  }
   function end(m) {
     S.phase = 'over'; clearInterval(nightTimer); clearInterval(termTimer);
     setTimeout(() => {
-      show('#end');
+      show('#end'); endBoard(m);
       const t = $('#end-title'); t.className = m.result; t.textContent = m.result === 'won' ? 'YOU FOUND IT!' : 'IT GOT AWAY';
       $('#end-sub').innerHTML = m.result === 'won'
-        ? `IT was hiding inside <b style="color:${color(m.killer)}">${esc(name(m.killer))}</b>. You said its name and it melted into static.`
-        : `IT was <b style="color:${color(m.killer)}">${esc(name(m.killer))}</b> all along. Only two lights are left. Try again?`;
+        ? `IT was hiding inside <b style="color:${ink(m.killer)}">${esc(name(m.killer))}</b>. You said its name and it melted into static.`
+        : `IT was <b style="color:${ink(m.killer)}">${esc(name(m.killer))}</b> all along. Only two lights are left. Try again?`;
       $('#end-it').textContent = m.itWords || '';
       if (m.result === 'won') chime(); else sting();
       setTimeout(() => playVoice(m.itVoice, { it: true }), 900);
@@ -902,13 +975,13 @@
       const erasedBy = (n) => S.erased.filter((e) => e.night < n).map((e) => e.mind);
       for (const nt of m.nights) {
         const p = nt.plan; const box = document.createElement('div'); box.className = 'rv-night';
-        box.innerHTML = `<div class="rv-plan"><b>Night ${nt.night}.</b> IT (${esc(name(m.killer))}) sneaked out at ${p.hour} a.m. in a <span style="color:${color(p.mask)}">${esc(name(p.mask))}</span>-coloured costume and erased <span style="color:${color(p.victim)}">${esc(name(p.victim))}</span>.${p.blind === 0 ? ' It put static on your camera.' : p.blind ? ` It put static on <span style="color:${color(p.blind)}">${esc(name(p.blind))}</span>'s camera.` : ''}${p.puppet ? ' It left a <b>fake blinking light</b> at home.' : ''}${nt.bulbs && nt.bulbs.length ? ` Broken bulb: ${nt.bulbs.map((b) => `<span style="color:${color(b)}">${esc(name(b))}</span>`).join(', ')}.` : ''} ${p.why && !/^fallback/.test(p.why) ? `<span class="why">What IT was thinking: “${esc(p.why)}”</span>` : ''}</div>`;
+        box.innerHTML = `<div class="rv-plan"><b>Night ${nt.night}.</b> IT (${esc(name(m.killer))}) sneaked out at ${p.hour} a.m. in a <span style="color:${ink(p.mask)}">${esc(name(p.mask))}</span>-coloured costume and erased <span style="color:${ink(p.victim)}">${esc(name(p.victim))}</span>.${p.blind === 0 ? ' It put static on your camera.' : p.blind ? ` It put static on <span style="color:${ink(p.blind)}">${esc(name(p.blind))}</span>'s camera.` : ''}${p.puppet ? ' It left a <b>fake blinking light</b> at home.' : ''}${nt.bulbs && nt.bulbs.length ? ` Broken bulb: ${nt.bulbs.map((b) => `<span style="color:${ink(b)}">${esc(name(b))}</span>`).join(', ')}.` : ''} ${p.why && !/^fallback/.test(p.why) ? `<span class="why">What IT was thinking: “${esc(p.why)}”</span>` : ''}</div>`;
         const grids = document.createElement('div'); grids.className = 'rv-grids';
         const deadBefore = m.nights.filter((x) => x.night < nt.night).map((x) => x.plan.victim).concat(erasedBy(nt.night));
         let truth = '<tr><th></th>' + S.hours.map((h) => `<th class="${h === p.hour ? 'killhour' : ''}">${h}</th>`).join('') + '</tr>';
         for (let x = 1; x <= 7; x++) {
           if (deadBefore.includes(x)) continue;
-          truth += `<tr><td class="name" style="color:${color(x)}">${esc(name(x))}${x === m.killer ? ' ◆' : ''}</td>`;
+          truth += `<tr><td class="name" style="color:${ink(x)}">${esc(name(x))}${x === m.killer ? ' ◆' : ''}</td>`;
           for (const h of S.hours) {
             let cls = 'c' + (h === p.hour ? ' killcol' : ''), inner = '';
             const ring = `<i class="dot ring" style="--dc:${color(x)}"></i>`;

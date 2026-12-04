@@ -36,3 +36,34 @@ Measured on the old page at 1440×900: map boxes 68×40 px on screen, `.m-id` te
 
 ## Proof
 24. `test/look.test.js` SHALL check statically: every id that `app.js` looks up with `$('#…')` exists in `index.html`; `style.css` has no `font-size` below 13px (clamp minimums included); the `prefers-reduced-motion` rule exists; `.fine` and `footer.minds-foot` exist.
+
+## Run C: after the screenshots, and the owner's orders (Dec 4)
+Seen on the screenshots at 1440×900 and 390×844: on the wide shot the line "TAP A MACHINE…" sits on the names of the two front boards and the subtitle box covers them; an erased machine's struck name runs into its "ERASED" label on the map; the map floats in the middle of its panel with an empty band above it; the boards in a camera view are small; when the Google Fonts request fails the whole page falls back to Courier. The owner asked to remove the door from the design, to make How to play simpler, and to shorten wordy texts. Requirements 25 to 36 change how the page looks and what it says; they change no rule and no engine message.
+
+### The door is gone (owner order A)
+25. THE SYSTEM SHALL show the word "door" nowhere a player can read it: no dashed door line and no "DOOR" text on the room map or the night map, "YOUR CAMERA" (not "YOUR CAMERA (BY THE DOOR)") on the monitor, and no "door" in any other text of `web/`. Code names (`doorLine`, `d.door`, class names) and the engine's messages stay; the player still has their own camera.
+26. THE map's viewBox SHALL be `0 0 400 580`, so the seven machines fill it with no empty band at the bottom (both maps).
+27. WHILE the player's own camera is pointed at a living machine, THE room map SHALL mark that machine with a 🎯 badge on its corner that says "YOUR CAMERA" at 13 px or more on screen; there is no beam from the edge of the map to it.
+
+### How to play, simpler (owner order B)
+28. THE How to play box SHALL list exactly these four lines, at 18 px or more with generous spacing:
+    1. 💡 **Light ON** when someone was erased = that mind was at home. **Not IT.**
+    2. 🌙 **Light OFF** = asleep… or IT, out of its machine.
+    3. 📼 Watch **3 videos** each morning. Tick the minds that are **not IT**.
+    4. 🤥 **IT lies**, and learns a new trick each night. When you are sure, press **I know who IT is!**
+
+    Under them one quiet line, "Only two minds left = IT wins.", then the "IT's tricks so far" block as before. The costume colour, last words and the player's own camera are taught by the helper line and the trick boxes when they happen, not in this box.
+29. THE four cards on the title SHALL use the same four sentences and icons as requirement 28 (this replaces "same words" in requirement 10).
+
+### Fewer words (owner order C)
+30. THE hint under the aisle map SHALL read only "Tap a machine to look through its camera.", and the small text of the Suspects heading SHALL read "tick who is not IT".
+
+### Fixes from the screenshots
+31. WHEN the monitor shows the wide shot, THE on-screen display SHALL show "THE AISLE · LIVE" on its first line and "TAP A MACHINE TO LOOK THROUGH ITS CAMERA" on its second, at the top of the picture where a camera's name sits in a camera view; no board name SHALL fall in the bottom 22% of the picture, and no name SHALL cover another board. An erased machine's name SHALL not be struck through on the monitor: the name, and under it "ERASED" in red.
+32. ON the map, an erased machine's struck name and its "ERASED" label SHALL be on separate lines.
+33. THE map SHALL sit at the top of its panel, directly under the "The aisle" heading, with the hint right under the map.
+34. IN a camera view, THE boards SHALL be about 25% larger than before (325×212 in the 960×600 picture), with their names and light words readable and ending above the subtitle area (above 78% of the picture's height at 1440×900).
+35. EVERY font variable (`--serif`, `--sc`, `--type`, `--vt`) SHALL have a local fallback stack (serif: Georgia; screens: ui-monospace, 'Cascadia Mono', Menlo, Consolas) and no Courier, and the fallback for VT323 SHALL be sized to VT323's width so labels and buttons do not overflow when the Google Fonts request fails; the canvas text uses the same fallback.
+
+### Proof
+36. `test/look.test.js` SHALL check statically: no player-readable "door" in `index.html` and none of the removed door texts in `app.js`; the new viewBox on both maps; the "YOUR CAMERA" badge; the four help lines and the four title cards with the same sentences; the two short texts; the wide-shot display lines and that every board name of the wide shot ends above 78% of the picture at the largest canvas font; the font fallback stacks.

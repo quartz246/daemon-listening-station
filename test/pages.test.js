@@ -19,10 +19,17 @@ const walk = (d, base = d) => fs.readdirSync(d, { withFileTypes: true }).flatMap
 // a tiny hand-made bank, so the wording with a bank is checked even before deploy/pages/lines.json exists
 const SAMPLE = path.join(TMP, 'lines.json');
 fs.writeFileSync(SAMPLE, JSON.stringify({ taunts: ['The hum is older than your stars.'] }));
+// a tiny voice list with two stand-in clips (requirement 25)
+const VDIR = path.join(TMP, 'pages');
+const CLIP_IDS = ['0123456789abcdef01234567', 'fedcba9876543210fedcba98'];
+fs.mkdirSync(path.join(VDIR, 'voices'), { recursive: true });
+for (const id of CLIP_IDS) fs.writeFileSync(path.join(VDIR, 'voices', id + '.mp3'), Buffer.from([0xff, 0xf3, 0x44, 0xc4]));
+fs.writeFileSync(path.join(VDIR, 'voices', 'not-listed.mp3'), 'x');
+fs.writeFileSync(path.join(VDIR, 'voices.json'), JSON.stringify(CLIP_IDS));
 const OUT = path.join(TMP, 'out');
-const r = build('--out', OUT, '--lines', SAMPLE);
+const r = build('--out', OUT, '--lines', SAMPLE, '--voices', path.join(VDIR, 'voices.json'));
 const NOBANK = path.join(TMP, 'out-nobank');
-const r2 = build('--out', NOBANK, '--lines', path.join(TMP, 'no-such-lines.json'));
+const r2 = build('--out', NOBANK, '--lines', path.join(TMP, 'no-such-lines.json'), '--voices', path.join(TMP, 'no-such-voices.json'));
 
 test('the build writes the site: web/, the engine, the host, the bank, _headers (R1)', () => {
   assert.strictEqual(r.status, 0, r.stderr);
@@ -31,6 +38,20 @@ test('the build writes the site: web/, the engine, the host, the bank, _headers 
   for (const f of ['mystery.js', 'local.js', 'boot.js', '_headers', 'lines.json']) assert.ok(files.includes(f), f + ' missing');
   assert.match(fs.readFileSync(path.join(OUT, '_headers'), 'utf8'), /^\/\*\n\s+cache-control: no-cache/);
   for (const f of files) assert.ok(r.stdout.includes(f), 'the build does not list ' + f);
+});
+
+test('the build copies voices.json and the listed clips, and builds without them (R25)', () => {
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(OUT, 'voices.json'), 'utf8')), CLIP_IDS);
+  assert.deepStrictEqual(fs.readdirSync(path.join(OUT, 'voices')).sort(), CLIP_IDS.map((id) => id + '.mp3'));
+  assert.strictEqual(r2.status, 0, r2.stderr);
+  assert.ok(!fs.existsSync(path.join(NOBANK, 'voices.json')) && !fs.existsSync(path.join(NOBANK, 'voices')));
+  // a listed clip that is missing fails the build
+  const broken = path.join(TMP, 'pages-broken');
+  fs.mkdirSync(path.join(broken, 'voices'), { recursive: true });
+  fs.writeFileSync(path.join(broken, 'voices.json'), JSON.stringify(CLIP_IDS));
+  const b = build('--out', path.join(TMP, 'out-novoice'), '--lines', SAMPLE, '--voices', path.join(broken, 'voices.json'));
+  assert.strictEqual(b.status, 1);
+  assert.match(b.stderr, /clip is missing/);
 });
 
 test('with no line bank the build still succeeds and warns once (R13)', () => {
@@ -104,7 +125,13 @@ test('no file in the output opens a websocket outside the window.DaemonLocal cho
     const all = text.match(/new WebSocket\b/g) || [];
     const chosen = text.match(/window\.DaemonLocal \? window\.DaemonLocal\(\) : new WebSocket\(/g) || [];
     assert.strictEqual(all.length, chosen.length, f + ' opens a websocket outside the DaemonLocal choice');
-    if (f === 'app.js') { assert.match(text, /function playVoice\(id[^)]*\) \{ if \(!id\b/, 'app.js must fetch no voice when a message has no voice id (R8)'); continue; }
+    if (f === 'app.js') {
+      assert.match(text, /function playVoice\(id[^)]*\) \{ if \(!id\b/, 'app.js must fetch no voice when a message has no voice id (R8)');
+      // the only voice request on the static page is a static clip under voices/ (R5, R24)
+      assert.match(text, /fetch\(window\.DaemonLocal \? 'voices\/' \+ id \+ '\.mp3' : '\/tts\/' \+ id\)/);
+      assert.strictEqual((text.match(/\/tts\//g) || []).length, 1, 'app.js asks /tts/ outside the DaemonLocal choice');
+      continue;
+    }
     assert.strictEqual(all.length, 0, f);
     assert.doesNotMatch(text, /fetch\(\s*['"`]\/(tts|status)/, f + ' asks the server for game state');
   }

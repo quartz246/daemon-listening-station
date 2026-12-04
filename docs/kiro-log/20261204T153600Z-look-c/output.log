@@ -1,0 +1,261 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Baseline: all 158 tests pass. Now I'll write the spec additions (requirements 25 onward, a design section, the Run C tasks).
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now index.html: title cards, viewBoxes, hint, suspects text, version numbers.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now app.js, one in-place edit at a time. First the monitor's display text (R25, R31).
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Next, the wide-shot layout and the erased label (R31).
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Camera view boards 25% larger (R34):
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Canvas text gets the same VT323 fallback (R35):
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now the night terminal's "door" line, then drawMap.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now the 🎯 badge replaces the door beam (R27):
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now style.css: font fallbacks first (R35).
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Map panel top-aligned, door rules gone, badge style (R26, R27, R33):
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Letter-spacing trims for phones, so an unadjusted fallback still fits (R35):
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now the tests. Re-reading test/look.test.js first, since the other run may touch test/.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Before writing the wide-shot test, I'll check the geometry numerically with the worst case (40 px font floor, 0.43 em per letter for the fallback).
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The old layout fails this check in 10 places; mine still has two small misses. I'll widen Mint/Sky slightly and lift the front row a little.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now the test file: update the viewBox expectation to R26 and add the Run C checks.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The failing check read the phone media rule (`flex: none`, which is correct there). I'll make it read the base `#map` rule.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All 176 tests pass. Checking whether any build script or other file depends on the texts I changed:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Tests and checks are done. Ticking the Run C tasks:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All of Run C is built and ticked in `.kiro/specs/daemon-look/tasks.md` (tasks 13–21). Requirements 25–36 and a design section are in the spec. `node --test test/*.test.js` passes 176 of 176. I didn't open a browser, so none of this has been seen on screen yet.
+
+**Owner orders**
+- **A. Door removed.** *Inferred from the code:*
+  - The map has no door line, no "DOOR" text and no door beam.
+  - The viewBox is now `0 0 400 580` on both maps, so the lowest shelf ends 16 units from the bottom (*measured by the test*).
+  - The machine your own camera films gets a gold "🎯 YOUR CAMERA" badge on its top-left corner. By arithmetic it comes out at about 14.7 px on screen at 1440×900 and 15 px at 390×844 (*measured*).
+  - The monitor now says "YOUR CAMERA".
+  - The night screen line "a door opens in the wires" is now "a crack opens in the wires". That was my choice of replacement.
+  - Code names like `doorLine` and `d.door`, and the engine's messages, are unchanged.
+- **B. How to play.** The box shows exactly the four lines at 19 px, then "Only two minds left = IT wins.", then the tricks block. The title cards use the same four sentences and icons. The tests check both (*measured*).
+  - The title's warning line ("IT lies, and it learns a new trick every night…") now repeats card 4. I left it because you didn't ask me to remove it.
+- **C. Shorter texts.** The map hint and the suspects text are now the short versions (*measured by test*).
+
+**Screenshot fixes**
+1. **Wide shot.** "THE AISLE · LIVE" and the tap line are now at the top of the picture. I moved the boards up and slightly apart. An erased machine shows its name with "ERASED" in red under it, with no strike-through.
+   - A new test assumes the worst case: the 40 px font floor and the slightly wider fallback font. Under those, every name ends above 78% of the picture and touches no other board. The old layout fails that check 10 times (*measured*).
+   - The title scene uses the same layout, so its boards moved up a little too (*not checked visually*).
+2. **Erased on the map.** "ERASED" now has its own label under the struck name.
+3. **Map panel.** The panel is now only as tall as its content, so the map sits right under the heading with the hint below it (*inferred from the CSS*).
+4. **Camera view.** Boards are 325×212, up from 260×170. The words under them end at 458 of 600 px at 1440×900, above the subtitle area (*measured by arithmetic*). The dark figure beside a board moved out with the larger board.
+5. **Fonts.** Courier is gone from every font variable. The stacks are Georgia for the serif fonts and ui-monospace, Cascadia Mono, Menlo, Consolas for the screen fonts.
+   - I measured VT323's letter width from `web/fonts/vt323.woff2`: 0.4 em. The usual monospace fonts are about 0.6 em, so I added a local "VT323 Fallback" font shrunk to 70%. It downloads nothing. The canvas text uses it too.
+   - I also tightened letter-spacing in the phone header bar and on the verdict buttons.
+   - Whether the 70% fallback is actually found on each operating system is *not checked*.
+
+**Other notes**
+- I edited `app.js` only with targeted replacements. `playVoice`, `nextVoice`, `mindBadge` and `connect()` are untouched, and every test passed, including the voices run's (*measured*).
+- I updated the existing test that expected the old `0 0 400 640` viewBox, because R26 changes it. I didn't weaken or remove any test.
+- Version numbers are raised to `?v=38` and `mystery-33`.
+- `dist/` still holds the old page. It needs the pages build to be re-run, and the public hub needs a restart or redeploy. I didn't do either.

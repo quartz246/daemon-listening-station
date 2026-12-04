@@ -1,0 +1,24 @@
+Add voices to the static DAEMON (spec .kiro/specs/daemon-pages/). First write the new requirements, design notes and tasks below into that spec (requirements 21 onward, a "Voices" section in design.md, tasks 7 onward), then build them and tick them.
+
+The owner's words: "remove written by kiro, and where is voiceover or robots". The game played from the repo speaks every line with OpenAI text-to-speech (server/tts.js: one voice and acting direction per mind, a ring-modulated voice for IT, a narrator). The static page is silent. Make the static page speak with the same voices, from clips made ahead of time.
+
+1. Remove the badge. An answer with provider "kiro-bank" shows no badge at all (change mindBadge in web/app.js and requirement 14, and the tests that expect "written by Kiro"). The "Kiro" and "Claude fallback" badges of the live game stay. The title fine print and footer of the static build stay as they are.
+
+2. tools/make-voices.mjs (new). It renders every line the static game can speak to deploy/pages/voices/<id>.mp3 and writes deploy/pages/voices.json (the list of ids, no dates).
+- Same voices as the live game: export from server/tts.js what is needed (VOICES, the instruction text builder, the id function sha256(`${who}|${dying}|${text}`) first 24 hex, and one `synth(who, text, {dying})` that calls OpenAI and returns the mp3 buffer or throws) and use them in both places, so server/tts.js behaves exactly as before. Key from the environment variable OPENAI_API_KEY only; never print it, never read any .env file.
+- What to render, from deploy/pages/lines.json and the engine's constants:
+  a. for each mind, in its voice: each "awake" lead-in; "I was AWAKE at H a.m. My camera saw:" for H 1 to 6; and for each of the two machines its camera watches (SEES) one clip per thing it can see there: that mind's light ON, light OFF, that mind's light BLINKING on and off, already gone, and TWO colours at once with each possible costume colour. Use the exact fact wording of the host's fact sentence, split into these parts, so the parts spoken in a row are the sentence on screen.
+  b. for each mind: each "asleep" and "static" line with {hour} filled, for H 1 to 6.
+  c. last words: for each victim (its voice, dying: true) and each cleared mind, every variant in the bank.
+  d. IT's voice ("it"): every taunt and every final line.
+  e. narrator: "Night N." for N 1 to 6, and "<Name> was erased at H in the morning." for each mind and hour.
+- Print the count and the total characters first. Skip clips whose file exists. 6 calls at a time, retry a failed call 3 times with a pause, stop with exit 1 and a clear message on 401/403. `--dry-run` lists the count and characters and calls nothing. `--limit N` renders only the first N missing clips. Log each call to docs/evidence/voices-calls.jsonl (who, characters, milliseconds, bytes; no text of the key, no dates).
+- A test with a stand-in synth (no network): the id function matches server/tts.js register(); the dry run count is stable; every part the host can ask for (see 3) is in the list.
+
+3. The host (deploy/pages/local.js): on start fetch voices.json; if it loads, send hello with voices: true. Every message that the server gives a voice id gets one here too, as an ARRAY of clip ids in speaking order, with ids missing from voices.json left out: answer.voice (awake: lead-in, the "I was AWAKE" part, then the two machine parts; asleep/static: the one line), morning.narratorVoice ("Night N." then the erased line), morning.lastWordsVoice, morning.itVoice (the taunt), end.itVoice. Lines that fell back to the built-in text have no clips: no voice.
+
+4. web/app.js, playVoice and nextVoice only: an id may be a string or an array; an array is queued clip by clip and played back to back (about 60 ms between the clips of one array, the existing pause after the last one). The clip URL is `voices/<id>.mp3` when window.DaemonLocal exists, else `/tts/<id>` as today. A clip that fails to load is skipped without stopping the queue. Change nothing else in app.js: another Kiro run is rebuilding the title, night, IT and end screens in web/app.js, web/style.css and web/index.html right now. Edit app.js only with in-place replacements, re-reading the file just before each edit; never write the whole file back; never revert a change you did not make.
+
+5. tools/pages-build.mjs copies voices.json and the voices folder when they exist (and still builds without them). The build's "no network request for game state" test allows requests to voices/.
+
+Do not call OpenAI, do not start a server. A person runs `node tools/make-voices.mjs` with the key afterwards. Run `node --test test/*.test.js` (if a test of the other run's screens fails, leave it) and `npm run pages:build` once. End with a short report that labels each claim measured, inferred or not checked, and give the dry-run count and characters.

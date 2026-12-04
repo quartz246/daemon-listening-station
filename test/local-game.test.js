@@ -57,13 +57,13 @@ async function reloadState(storage, gid) {
   for (;;) { await new Promise((r) => setTimeout(r, 0)); const m = c.got.find((x) => x.type === 'resumed' || x.type === 'resume-failed'); if (m) return m; }
 }
 
-test('in the browser the host sets window.DaemonLocal and asks only for lines.json (R5, R7)', () => {
+test('in the browser the host sets window.DaemonLocal and asks only for lines.json and voices.json (R5, R7, R23)', () => {
   assert.strictEqual(typeof browserLocal, 'function');
-  assert.deepStrictEqual(fetched, ['lines.json']);
+  assert.deepStrictEqual(fetched, ['lines.json', 'voices.json']);
   assert.deepStrictEqual(sockets, []);
 });
 
-test('hello matches the server: voices false, the same personas (R6, R8)', async () => {
+test('hello matches the server: voices false with no voices.json, the same personas (R6, R8)', async () => {
   const c = open(L.createLocal({ delay: 0 }));
   await c.opened;
   const h = await c.next('hello');

@@ -16,7 +16,7 @@ export const PERSONAS = {
   7: 'Plum: the old professor who led the project. Formal, a little senile, Latin phrases. Carries the guilt: he built the door the thing came through.',
 };
 const name = (m) => (+m === DOOR ? "the detective's door eye" : MINDS[Math.abs(m)].name);
-const NAMES_RE = new RegExp(`\\b(${Object.values(MINDS).map((m) => m.name).join('|')})\\b`, 'i');
+export const NAMES_RE = new RegExp(`\\b(${Object.values(MINDS).map((m) => m.name).join('|')})\\b`, 'i');
 // a lead-in must carry no fact (requirement 12); make-lines.mjs checks the same, this is a second guard
 const LEADIN_BAD = [NAMES_RE, /\b(red|orange|yellow|green|blue|purple|violet|pink|white|black|gr[ae]y|gold|silver|brown|cyan|teal)\b/i,
   /\d/, /\b(two|three|four|five|six)\b/i, /o'?clock|a\.\s?m\.|\bmidnight\b/i, /\bON\b|\bOFF\b/, /\boff\b/i, /blink|flicker/i, /\blights?\s+(?:is\s+|was\s+)?on\b/i];
@@ -26,7 +26,18 @@ export const leadinOk = (s) => typeof s === 'string' && !!s.trim() && !LEADIN_BA
 export function factsLine(note) {
   if (note.blinded) return `At ${note.hour} a.m. something got into my camera. The video is only static, with something moving in it.`;
   if (note.me === 'asleep') return `I was ASLEEP at ${note.hour} a.m.: my light was off and my camera was shut, I saw nothing.`;
-  return `I was AWAKE at ${note.hour} a.m. My camera saw: ` + Object.entries(note.saw || {}).map(([t, v]) => `${name(t)}'s machine: ${v === null ? 'already gone' : !v.length ? 'light OFF' : v[0] < 0 ? `${name(-v[0])}'s light BLINKING on and off` : v.length > 1 ? `TWO colours at once, ${v.map(name).join(' and ')}` : `${name(v[0])}'s light ON`}`).join('; ');
+  return awakeHead(note.hour) + ' ' + Object.entries(note.saw || {}).map(([t, v]) => machinePart(t, v)).join('; ');
+}
+// the parts of the awake fact sentence; each is also one voice clip (tools/make-voices.mjs renders the same texts)
+export const awakeHead = (hour) => `I was AWAKE at ${hour} a.m. My camera saw:`;
+export const machinePart = (t, v) => `${name(t)}'s machine: ${v === null ? 'already gone' : !v.length ? 'light OFF' : v[0] < 0 ? `${name(-v[0])}'s light BLINKING on and off` : v.length > 1 ? `TWO colours at once, ${v.map(name).join(' and ')}` : `${name(v[0])}'s light ON`}`;
+// the narrator's morning line, as the server says it ("Night N. X was erased at H in the morning."), in two clips
+export const narratorNight = (n) => `Night ${n}.`;
+export const narratorErased = (m, hour) => `${name(m)} was erased at ${hour} in the morning.`;
+// the clip id of server/tts.js: sha256 of "who|dying|text", first 24 hex (crypto.subtle: the same in the browser and Node)
+export async function voiceId(who, text, dying = false) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${who}|${dying}|${text}`));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
 }
 const lastWordsFallback = (cleared) => `It's... not ${name(cleared)}... it's not...`;
 const IT_FINAL = { won: 'You found me this time. But the static is everywhere.', lost: 'Only two lights left. Sleep well, detective.' };
@@ -39,10 +50,18 @@ const TAUNTS = [
   'You blinked. I moved.',
 ];
 
-// createLocal({ storage, lines, delay, rng }) returns DaemonLocal: () => a WebSocket-shaped socket.
-// storage: sessionStorage or a stand-in; lines: the parsed lines.json or null; delay: pacing scale (0 in tests).
-export function createLocal({ storage = null, lines = null, delay = 1, rng = Math.random } = {}) {
+// createLocal({ storage, lines, voices, delay, rng }) returns DaemonLocal: () => a WebSocket-shaped socket.
+// storage: sessionStorage or a stand-in; lines: the parsed lines.json or null; voices: the ids of voices.json or null;
+// delay: pacing scale (0 in tests).
+export function createLocal({ storage = null, lines = null, voices = null, delay = 1, rng = Math.random } = {}) {
   const bank = lines && typeof lines === 'object' ? lines : {};
+  const CLIPS = Array.isArray(voices) && globalThis.crypto?.subtle ? new Set(voices) : null;
+  // the clip ids of [who, text, dying] parts in speaking order, those not in voices.json left out; null when none
+  async function clips(parts) {
+    if (!CLIPS) return null;
+    const ids = (await Promise.all(parts.map(([who, text, dying]) => voiceId(who, text, !!dying)))).filter((id) => CLIPS.has(id));
+    return ids.length ? ids : null;
+  }
   const SESS = new Map();                 // gid -> { gid, g, lastMorning, answers }
   const lastPick = new Map();             // "mind:kind" -> index of the variant used last
   const rand = (n) => Math.floor(rng() * n);
@@ -53,6 +72,7 @@ export function createLocal({ storage = null, lines = null, delay = 1, rng = Mat
     if (list.length > 1 && i === lastPick.get(key)) i = (i + 1 + rand(list.length - 1)) % list.length;
     lastPick.set(key, i); return list[i];
   }
+  const bankTaunts = new Set();          // taunts that came from the bank (the built-in ones have no voice)
   const wait = (ms) => (ms * delay > 0 ? new Promise((r) => setTimeout(r, ms * delay)) : null);
 
   // ---- the AI layer with no model: engine's best option, the bank's words ----
@@ -62,6 +82,7 @@ export function createLocal({ storage = null, lines = null, delay = 1, rng = Mat
     const past = new Set(game.nights.map((t) => t.plan.taunt));
     const all = (bank.taunts || []).filter((t) => typeof t === 'string' && t && !NAMES_RE.test(t));
     const fresh = all.filter((t) => !past.has(t)), pool = fresh.length ? fresh : all.length ? all : TAUNTS;   // new ones first
+    if (pool !== TAUNTS) pool.forEach((t) => bankTaunts.add(t));
     const taunt = pool[rand(pool.length)];
     const o = opts[0];
     if (!o) return { ...game.fallbackPlan(), why: 'fallback', taunt };
@@ -77,24 +98,27 @@ export function createLocal({ storage = null, lines = null, delay = 1, rng = Mat
   // facts from the engine only; the bank gives the words around them. IT speaks with the lead-ins of the mind it wears.
   function speak(witness, note) {
     const facts = factsLine(note), mind = (bank.minds || {})[witness] || {};
-    let line = null;
+    let line = null, parts = null;            // parts: the voice clips [who, text], only for a line from the bank
     if (note.blinded || note.me === 'asleep') {
       const kind = note.blinded ? 'static' : 'asleep';
       const s = pick(witness + ':' + kind, (mind[kind] || []).filter((x) => typeof x === 'string' && x.includes('{hour}')));
-      if (s) line = s.split('{hour}').join(String(note.hour));
+      if (s) { line = s.split('{hour}').join(String(note.hour)); parts = [[witness, line.slice(0, 300)]]; }
     } else {
       const lead = pick(witness + ':awake', (mind.awake || []).filter(leadinOk));
-      if (lead) line = lead.trim() + ' ' + facts;
+      if (lead) {
+        line = lead.trim() + ' ' + facts;
+        parts = [[witness, lead.trim()], [witness, awakeHead(note.hour)], ...Object.entries(note.saw || {}).map(([t, v]) => [witness, machinePart(t, v)])];
+      }
     }
-    return line ? { line: line.slice(0, 300), provider: 'kiro-bank' } : { line: facts.slice(0, 300) };
+    return line ? { line: line.slice(0, 300), provider: 'kiro-bank', parts } : { line: facts.slice(0, 300), parts: null };
   }
   function lastWordsLine(victim, cleared) {
     const s = pick(victim + ':last:' + cleared, (((bank.lastWords || {})[victim] || {})[cleared] || []).filter((x) => typeof x === 'string' && x.includes(name(cleared))));
-    return (s || lastWordsFallback(cleared)).slice(0, 160);
+    return { text: (s || lastWordsFallback(cleared)).slice(0, 160), bank: !!s };
   }
   function itFinal(result) {
     const s = pick('it:' + result, ((bank.itFinal || {})[result] || []).filter((x) => typeof x === 'string' && x && !NAMES_RE.test(x)));
-    return (s || IT_FINAL[result === 'won' ? 'won' : 'lost']).slice(0, 200);
+    return { text: (s || IT_FINAL[result === 'won' ? 'won' : 'lost']).slice(0, 200), bank: !!s };
   }
 
   // ---- saving: like persist and load in server/mystery-server.js, in storage ----
@@ -136,7 +160,7 @@ export function createLocal({ storage = null, lines = null, delay = 1, rng = Mat
     setTimeout(() => {
       sock.readyState = 1;
       if (sock.onopen) sock.onopen({});
-      send({ type: 'hello', minds: MINDS, sees: SEES, hours: HOURS, rules: RULES, unlock: UNLOCK, personas: PERSONAS, voices: false });
+      send({ type: 'hello', minds: MINDS, sees: SEES, hours: HOURS, rules: RULES, unlock: UNLOCK, personas: PERSONAS, voices: !!CLIPS });
     }, 0);
 
     async function handle(m) {
@@ -163,7 +187,10 @@ export function createLocal({ storage = null, lines = null, delay = 1, rng = Mat
         const lie = witness === g.killer ? killerLie(g, hour, n) : undefined;
         const note = g.ask(witness, hour, lie, n);
         if (note.error) return send({ type: 'error', text: note.error });
-        const ans = { type: 'answer', ...note, ...speak(witness, note) };
+        const { parts, ...said } = speak(witness, note);
+        const ans = { type: 'answer', ...note, ...said };
+        const voice = parts && await clips(parts);
+        if (voice) ans.voice = voice;
         s.answers.push(ans); send(ans); state();
       } else if (m.type === 'watch') {
         const r = g.setWatch(+m.mind);
@@ -173,7 +200,7 @@ export function createLocal({ storage = null, lines = null, delay = 1, rng = Mat
         const r = g.accuse(+m.mind);
         if (r.error) return send({ type: 'error', text: r.error });
         send({ type: 'accused', mind: +m.mind, ...r }); state();
-        if (g.phase === 'over') end(s);
+        if (g.phase === 'over') await end(s);
       } else if (m.type === 'sleep') {
         // dusk here means the page reloaded during the night: run that night again (nothing of it was kept)
         if (g.phase === 'dusk') return night(s);
@@ -189,15 +216,26 @@ export function createLocal({ storage = null, lines = null, delay = 1, rng = Mat
       const plan = killerPlan(g);
       const news = g.runNight(plan);
       const t = g.tonight();
-      const words = news.lastWords ? lastWordsLine(news.victim, news.lastWords) : null;
-      s.lastMorning = { type: 'morning', ...news, lastWordsLine: words, taunt: t.plan.taunt || null };
+      const lw = news.lastWords ? lastWordsLine(news.victim, news.lastWords) : null, taunt = t.plan.taunt || null;
+      s.lastMorning = { type: 'morning', ...news, lastWordsLine: lw ? lw.text : null, taunt };
+      if (CLIPS) {   // the same voice keys as the server, as arrays of clips; none for a built-in line
+        const v = {
+          narratorVoice: await clips([['narrator', narratorNight(news.night)], ['narrator', narratorErased(news.victim, news.hour)]]),
+          lastWordsVoice: lw && lw.bank ? await clips([[news.victim, lw.text, true]]) : null,
+          itVoice: taunt && bankTaunts.has(taunt) ? await clips([['it', taunt]]) : null,
+        };
+        for (const k in v) if (v[k]) s.lastMorning[k] = v[k];
+      }
       send(s.lastMorning);
       send({ type: 'state', ...g.publicState() });
-      if (g.phase === 'over') end(s);
+      if (g.phase === 'over') await end(s);
     }
-    function end(s) {
-      const g = s.g;
-      send({ type: 'end', result: g.result, ...g.reveal(), itWords: itFinal(g.result) });
+    async function end(s) {
+      const g = s.g, w = itFinal(g.result);
+      const m = { type: 'end', result: g.result, ...g.reveal(), itWords: w.text };
+      const voice = w.bank && await clips([['it', w.text]]);
+      if (voice) m.itVoice = voice;
+      send(m);
     }
     return sock;
   }
@@ -205,10 +243,11 @@ export function createLocal({ storage = null, lines = null, delay = 1, rng = Mat
   return DaemonLocal;
 }
 
-// in the browser: load the line bank (a static file, not game state) and offer the transport to app.js
+// in the browser: load the line bank and the voice list (static files, not game state) and offer the transport to app.js
 if (typeof window !== 'undefined') {
-  let lines = null;
+  let lines = null, voices = null;
   try { const r = await fetch('lines.json', { cache: 'no-cache' }); if (r.ok) lines = await r.json(); } catch {}
+  try { const r = await fetch('voices.json', { cache: 'no-cache' }); if (r.ok) { const v = await r.json(); if (Array.isArray(v)) voices = v; } } catch {}
   let storage = null; try { storage = (typeof sessionStorage !== 'undefined' ? sessionStorage : window.sessionStorage) || null; } catch {}
-  window.DaemonLocal = createLocal({ storage, lines });
+  window.DaemonLocal = createLocal({ storage, lines, voices });
 }

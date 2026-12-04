@@ -54,6 +54,167 @@ test('the .fine paragraph and footer.minds-foot exist (the static build rewrites
   assert.match(html, /<footer class="minds-foot">[^<]*<\/footer>/);
 });
 
-test('both maps use the board viewBox that drawMap draws in', () => {
-  for (const id of ['map', 'night-map']) assert.match(html, new RegExp(`<svg id="${id}" viewBox="0 0 400 640"`), id);
+test('both maps use the board viewBox that drawMap draws in (0 0 400 580 since requirement 26)', () => {
+  for (const id of ['map', 'night-map']) assert.match(html, new RegExp(`<svg id="${id}" viewBox="0 0 400 580"`), id);
+});
+
+// ---------- Run B: title, night, IT, the end (requirements 8 to 10, 21 to 23) ----------
+const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
+const decl = (sel, prop) => {
+  const r = rules.filter((x) => x.sel === sel).map((x) => new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`).exec(x.body)).filter(Boolean);
+  assert.ok(r.length, `no ${prop} on ${sel}`);
+  return r[r.length - 1][1].trim();
+};
+const secs = (t) => (t.endsWith('ms') ? parseFloat(t) / 1000 : parseFloat(t));
+
+test('the title keeps its own seven names and colours, the same as MINDS in server/mystery.js', async () => {
+  const { MINDS } = await import('../server/mystery.js');
+  const m = /const TITLE_MINDS = (\{[^;]+\});/.exec(app);
+  assert.ok(m, 'no TITLE_MINDS constant in app.js');
+  const tm = new Function('return ' + m[1])();
+  assert.deepStrictEqual(Object.keys(tm).map(Number), Object.keys(MINDS).map(Number));
+  for (const k of Object.keys(MINDS)) assert.deepStrictEqual(tm[k], [MINDS[k].name, MINDS[k].color], 'mind ' + k);
+});
+
+test('nothing on the title waits more than 0.8 s to appear, and Play is never hidden', () => {
+  const title = /#title|\.title-wrap|\.kicker|\.story|\.steps|\.warn|#enter|\.fine/;
+  for (const r of rules.filter((x) => title.test(x.sel))) {
+    for (const m of r.body.matchAll(/(?:^|;)\s*animation\s*:\s*([^;]+)/g))
+      for (const one of m[1].split(',')) {
+        const times = [...one.matchAll(/(-?[\d.]+m?s)\b/g)].map((t) => secs(t[1]));
+        assert.ok((times[1] || 0) <= 0.8, `${r.sel}: animation "${one.trim()}" starts after 0.8 s`);
+      }
+    const d = /(?:^|;)\s*animation-delay\s*:\s*([^;]+)/.exec(r.body);
+    if (d) assert.ok(secs(d[1].trim()) <= 0.8, `${r.sel}: animation-delay ${d[1]}`);
+    if (/#enter/.test(r.sel)) assert.doesNotMatch(r.body, /opacity\s*:\s*0(?![.\d])/, `${r.sel} hides Play`);
+  }
+});
+
+test('the title scene draws at 30 frames a second at most and stops when the title is hidden', () => {
+  const m = /\(function titleScene\(\) \{([\s\S]*?)\n  \}\)\(\);/.exec(app);
+  assert.ok(m, 'no titleScene in app.js');
+  assert.match(m[1], /FRAME = 1000 \/ 30/);
+  assert.match(m[1], /if \(now - last < FRAME - 1\) return;/);
+  assert.match(m[1], /if \(!T\.classList\.contains\('on'\)\) \{[^}]*return; \}/);
+  assert.doesNotMatch(m[1], /setInterval|setTimeout|S\.minds|\bcolor\(|\bname\(/, 'the title scene must not depend on the hello message or run on a timer');
+});
+
+test('night, IT and end screens use the sizes the spec asks for', () => {
+  assert.ok(minPx(decl('.term', 'font-size')) >= 18, 'night terminal lines under 18px');
+  assert.ok(minPx(decl('#it-text', 'font-size')) >= 34, "IT's line under 34px");
+  assert.ok(minPx(decl('.tap-on', 'font-size')) >= 16, '"tap to go on" under 16px');
+  for (const p of ['min-width', 'height']) assert.ok(minPx(decl('table.nb th, table.nb td', p)) >= 22, `end table cells: ${p} under 22px`);
+  assert.match(html, /<canvas id="end-board"/);
+  assert.match(app, /boardArt\(x, bx, by, bw, bh, \{ color: col, color2: mask/, 'the end screen draws IT\'s board with boardArt');
+});
+
+// ---------- Run C: after the screenshots, and the owner's orders (requirements 25 to 36) ----------
+const pageText = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]*>/g, ' ');
+const evalConst = (nameOf) => { const m = new RegExp(`const ${nameOf} = ([^;]+);`).exec(app); assert.ok(m, `no ${nameOf} in app.js`); return new Function('return ' + m[1])(); };
+
+test('no "door" a player can read: not in the page, and none of the removed door texts in app.js (R25)', () => {
+  assert.doesNotMatch(pageText, /door/i, 'index.html text');
+  for (const m of html.matchAll(/\b(?:title|aria-label|alt|placeholder)="([^"]*)"/g)) assert.doesNotMatch(m[1], /door/i, 'index.html attribute');
+  for (const bad of [/BY THE DOOR/, /'DOOR'/, /door opens/i, /m-door/, /door-line/]) assert.doesNotMatch(app, bad);
+  assert.doesNotMatch(css, /\.m-door|door-line/);
+  assert.match(app, /spec\.eye === 0 \? 'YOUR CAMERA' :/, 'the monitor calls it YOUR CAMERA');
+});
+
+test('the seven machines fill the map: no empty band at the bottom of the viewBox (R26)', () => {
+  const POS = evalConst('POS');
+  const bottom = Math.max(...Object.values(POS).map((p) => p[1])) + 50 + 9;   // the lowest board, and its shelf under it
+  assert.ok(bottom <= 580 && 580 - bottom <= 20, `lowest shelf ends at ${bottom} of 580`);
+  assert.match(html, /<svg id="map" viewBox="0 0 400 580" preserveAspectRatio="xMidYMin meet"/);
+  assert.match(decl('#night-map', 'aspect-ratio'), /^400 \/ 580$/);
+});
+
+test('the machine your camera films gets a 🎯 YOUR CAMERA badge at 13 px or more on screen (R27)', () => {
+  assert.match(app, /textContent = '🎯 YOUR CAMERA'/);
+  assert.match(app, /interactive && S\.watch && alive\(S\.watch\) \? boards\.querySelector/);
+  const units = minPx(decl('.cam-mark', 'font-size'));
+  // the map's 400 units across: 24vw at 1440 less the panel's padding and border; 390 less the page's and the panel's
+  for (const [w, label] of [[0.24 * 1440 - 18, '1440x900'], [390 - 32 - 18, '390x844']])
+    assert.ok(units * w / 400 >= 13, `"YOUR CAMERA" is ${(units * w / 400).toFixed(1)} px at ${label}`);
+});
+
+const FOUR = [
+  '💡 <b>Light ON</b> when someone was erased = that mind was at home. <b>Not IT.</b>',
+  '🌙 <b>Light OFF</b> = asleep… or IT, out of its machine.',
+  '📼 Watch <b>3 videos</b> each morning. Tick the minds that are <b>not IT</b>.',
+  '🤥 <b>IT lies</b>, and learns a new trick each night. When you are sure, press <b>I know who IT is!</b>',
+];
+test('How to play lists exactly the four lines at 18 px or more, then the quiet line, then the tricks (R28)', () => {
+  const m = /<ol class="help-list">([\s\S]*?)<\/ol>/.exec(app);
+  assert.ok(m, 'no help list in app.js');
+  assert.deepStrictEqual([...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((x) => x[1].trim()), FOUR);
+  assert.match(app, /<\/ol>\s*<p class="help-quiet">Only two minds left = IT wins\.<\/p>\s*\$\{tr\.length \? `<h3>IT's tricks so far<\/h3>/);
+  assert.ok(minPx(decl('.help-list', 'font-size')) >= 18, 'help lines under 18px');
+});
+
+test('the four title cards say the same four sentences with the same icons (R29)', () => {
+  const m = /<ol class="steps">([\s\S]*?)<\/ol>/.exec(html);
+  assert.ok(m, 'no title cards');
+  const cards = [...m[1].matchAll(/<li><span class="ic">([^<]+)<\/span><span>([\s\S]*?)<\/span><\/li>/g)].map((x) => x[1] + ' ' + x[2]);
+  assert.deepStrictEqual(cards, FOUR);
+});
+
+test('the map hint and the suspects heading are short (R30)', () => {
+  assert.match(html, /<svg id="map"[^>]*><\/svg>\s*<p class="hint">Tap a machine to look through its camera\.<\/p>/);
+  assert.match(html, /<h3>Suspects <small>tick who is not IT<\/small><\/h3>/);
+});
+
+test('the wide shot: its two display lines at the top, every name above 78% of the picture and off the other boards (R31)', () => {
+  assert.match(app, /c\.fillText\('THE AISLE · LIVE', 28 \* s, y1\)/);
+  assert.match(app, /c\.fillText\('TAP A MACHINE TO LOOK THROUGH ITS CAMERA', 28 \* s, y2\)/);
+  const dw = /function drawWide\([\s\S]*?\n  \}/.exec(app)[0];
+  assert.match(dw, /if \(!on\) caption\(c, 'ERASED', cx, ty \+ pe \* 1\.1, pe,/, 'ERASED under the name');
+  assert.doesNotMatch(dw, /fillRect/, 'no strike through the name');
+  assert.match(app, /MON\.minPx = Math\.min\(40,/, 'the canvas font floor is 40 px at most');
+  // the worst case: the 40 px floor, 0.43 em a letter (VT323 is 0.40, its sized fallback about 0.42), the name and ERASED under it
+  const W = 960, H = 600, EM = 0.43, NAMES = { 1: 'RUBY', 2: 'AMBER', 3: 'SUNNY', 4: 'MOSS', 5: 'MINT', 6: 'SKY', 7: 'PLUM' };
+  const boards = evalConst('WIDE').map(([m, fx, fy, b]) => { const h = b * 150 / 230; return { m, b, cx: W * fx, x: W * fx - b / 2, y: H * fy - h / 2, w: b, h, by: H * fy + h / 2 + 13 * (b / 230) * 1.4 }; });
+  assert.strictEqual(boards.length, 7);
+  for (const B of boards) {
+    const px = Math.max(20, 30 * B.b / 200, 40), pe = Math.round(px * 0.8), nb = B.by + px, eb = nb + pe * 1.1;
+    assert.ok(eb + 0.1 * pe <= 0.78 * H, `${NAMES[B.m]}: its words end at ${(eb + 0.1 * pe).toFixed(1)} of ${H}`);
+    for (const [w, top, bot] of [[NAMES[B.m].length * EM * px, nb - 0.8 * px, nb + 0.1 * px], [6 * EM * pe, eb - 0.8 * pe, eb + 0.1 * pe]])
+      for (const O of boards) if (O !== B) {
+        const ox = Math.min(B.cx + w / 2, O.x + O.w) - Math.max(B.cx - w / 2, O.x), oy = Math.min(bot, O.y + O.h) - Math.max(top, O.y);
+        assert.ok(ox <= 0 || oy <= 0, `${NAMES[B.m]}'s words cover ${NAMES[O.m]}'s board`);
+      }
+  }
+});
+
+test('the map: ERASED on its own line under the struck name; the map at the top of its panel (R32, R33)', () => {
+  assert.match(app, /el\('text', \{ x: 11, y: 72, class: 'gone-mark' \}, g\); c\.textContent = 'ERASED';/);
+  assert.match(app, /el\('text', \{ x: 11, y: 45, class: 'm-name'/);
+  assert.strictEqual(decl('.map-panel', 'flex'), '0 1 auto');
+  const base = rules.find((x) => x.sel === '#map');   // the wide-screen rule; a phone stacks the map with flex: none
+  assert.match(base.body, /(?:^|;)\s*flex:\s*0 1 auto\s*(?:;|$)/);
+  assert.match(base.body, /aspect-ratio:\s*400 \/ 580/);
+});
+
+test('a camera view draws its boards 25% larger, and its words end above 78% of the picture at 1440x900 (R34)', () => {
+  const m = /bw = (\d+) \* s, bh = (\d+) \* s, x = cx - bw \/ 2, y = H \* ([\d.]+) - bh \/ 2;/.exec(app);
+  assert.ok(m, 'drawBoard size line not found');
+  const [bw, bh, fy] = [+m[1], +m[2], +m[3]];
+  assert.ok(Math.abs(bw / 260 - 1.25) < 0.01 && Math.abs(bh / 170 - 1.25) < 0.01, `boards ${bw}x${bh}`);
+  // at 1440x900 the canvas font floor is about 21 px, under the 24, 28 and 22 px the words ask for
+  const end = 600 * fy + bh / 2 + 14 + 24 + 28 * 1.1 + 22 * 1.15 + 22 * 0.1;
+  assert.ok(end <= 0.78 * 600, `the words end at ${end.toFixed(1)} of 600`);
+});
+
+test('every font variable has a local fallback and no Courier; VT323 falls back to a face sized to its width (R35)', () => {
+  const v = (n) => { const m = new RegExp(`${n}\\s*:\\s*([^;]+);`).exec(css); assert.ok(m, n); return m[1]; };
+  for (const n of ['--serif', '--sc']) assert.match(v(n), /Georgia/, n);
+  for (const n of ['--type', '--vt']) assert.match(v(n), /ui-monospace, 'Cascadia Mono', Menlo, Consolas/, n);
+  for (const n of ['--serif', '--sc', '--type', '--vt']) assert.doesNotMatch(v(n), /Courier/, n);
+  assert.match(v('--vt'), /^'VT323', 'VT323 Fallback',/);
+  const ff = /@font-face\s*\{([^}]*font-family:\s*'VT323 Fallback'[^}]*)\}/.exec(css);
+  assert.ok(ff, "no @font-face for 'VT323 Fallback'");
+  assert.match(ff[1], /size-adjust:\s*70%/);
+  assert.match(ff[1], /src:\s*local\(/);
+  assert.doesNotMatch(ff[1], /url\(/, 'the fallback downloads nothing');
+  assert.doesNotMatch(app, /px VT323, monospace/, 'canvas text without the fallback');
+  assert.match(app, /const CVT = 'VT323, "VT323 Fallback", monospace';/);
 });
