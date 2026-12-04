@@ -170,4 +170,4 @@ wss.on('connection', (ws) => {
     appendFileSync(LOG, JSON.stringify({ at: Date.now(), result: g.result, nights: g.night, killer: rev.killer, questions: g.notes.length, lies: rev.lies, plans: rev.nights.map((n) => n.plan), itWords }) + '\n');
   }
 });
-server.listen(PORT, '127.0.0.1', () => console.log(`DAEMON mystery on 127.0.0.1:${PORT} ai=${process.env.MYSTERY_AI || 'claude'}`));
+server.listen(PORT, '127.0.0.1', () => console.log(`DAEMON mystery on 127.0.0.1:${PORT} ai=${process.env.MYSTERY_AI === 'test' ? 'test' : 'kiro'}`));

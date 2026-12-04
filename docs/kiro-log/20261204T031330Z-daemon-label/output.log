@@ -1,0 +1,35 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Inspect server start line and spec tasks
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check how MYSTERY_AI is interpreted
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check whether tests depend on the start line
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The label should match what `mystery-ai.js` actually does: only `MYSTERY_AI === 'test'` is offline, and anything else uses Kiro.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Add ticked task and run tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check start line in both modes and diff
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The server's start line now says `ai=kiro`, or `ai=test` when `MYSTERY_AI=test`. All tests pass.
+
+- **The change (measured):** line 173 of `server/mystery-server.js` used to print `ai=${process.env.MYSTERY_AI || 'claude'}`. It now prints `ai=test` only when `MYSTERY_AI === 'test'`, and `ai=kiro` otherwise. This uses the same check as `server/mystery-ai.js:17`, so the label matches what the AI layer actually does. Any other value, or no value, means Kiro first with the logged Claude fallback.
+- **The comment (measured):** line 2 says "MYSTERY_AI=test for no LLM" and does not mention Claude, so I left it as is.
+- **Spec (measured):** I added task 6 to `.kiro/specs/daemon-kiro-agents/tasks.md` on its own line and ticked it.
+- **Tests (measured):** `node --test test/*.test.js` ran 125 tests, all passing. `test/server.test.js` waits for the "DAEMON mystery on 127.0.0.1:<port>" prefix, which did not change.
+- **Start line (measured):** I started the server briefly on port 29871. It printed `ai=test` with `MYSTERY_AI=test` and `ai=kiro` with it empty. Both processes ended on a 2-second timeout.
+- **Files touched (measured):** only `server/mystery-server.js` and `tasks.md`. The changes in `docs/kiro-log/` were already there when the session started, and I did not touch them.
+- **To deploy (inferred):** the running public hub, daemon-solo, will still print the old label until someone restarts it. I did not restart it.

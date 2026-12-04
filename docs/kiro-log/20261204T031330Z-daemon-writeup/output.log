@@ -1,0 +1,209 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+I'll start by gathering evidence from the repo.
+[tool] Survey repo state, history and layout
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Failed: Survey repo state, history and layout
+[tool] Check timezone and read the docs spec
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Inspect Kiro build logs and hooks log
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read build prompts and summaries
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Read build prompts and summaries
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Commit dates and live proof file stats
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read the three Kiro agent configs
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read the guard hook source
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Count hook log rows by hook and decision
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Committed hook stats and test inventory
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check deps, rng default, MCP/Crew mentions
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read README and archive README
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check 2013 evidence and game spec mapping
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Map game spec to tests; list other tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Run the full test suite
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Count guard block/allow test cases
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Inspect AI layer Kiro calls and runner
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Find where the live proof came from
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] List AI layer exports and Kiro call sites
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Measure the fairness rate over 2000 games
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Count spec tasks and find page button labels
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check page spec format and play flow markup
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Map page actions to server messages
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Find stale Claude wording on the page
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read the server's websocket message types
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check whether the data dir can be redirected
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] See what the split commit contained
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Size of Kiro's code and .kiro changes
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Evidence is gathered. Writing KIRO.md now.
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Pending
+[tool] Check KIRO.md word count
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Over the limit by about 150 words; trimming.
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Verify word count and page spec count
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read the page spec requirements
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Recheck requirement counts
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Recheck requirement counts
+[tool] Read the start and a[redacted] UI code
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Trace the game start flow
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read server start and sleep handlers
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Confirm TTS providers in tts.js
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Check tagline, description, tags and status
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Count built-with tags
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Count built-with tags
+[tool] Count built-with tags
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+I wrote `KIRO.md` (1,111 words) and `docs/SUBMISSION.md`, and changed no other files. Before you submit, one line on the game's title screen has to change, because it contradicts both texts.
+
+**Needs a fix first**
+- **Stale line on the title screen.** `web/index.html` line 35 still says "the minds are Claude (Sonnet 5.5) standing in for Kiro agents" (measured). A judge who opens the page will see that. It needs a daemon-page task for the builder; I didn't edit it because the task allowed only these two files.
+
+**Where your brief and the repo disagree**
+- **Not 5 parallel builds.** Four builds started together at 20:02, within 5 seconds of each other. The fifth (guardtest) started at 20:08, after the other four had finished (measured, `docs/kiro-log/*/summary.md`). Both texts say this. The commit message for `e5764ba` says "Five parallel Kiro builds", which is not quite right.
+- **No "2013" anywhere.** No file in the repo gives a 2013 date for the boards, so the Frankenstein text says "Intel Galileo boards (discontinued 2017)", which is what `product.md` says. Add 2013 yourself if you want it.
+- **Time zone.** "20:02" is the machine's clock, which runs at UTC−7 (03:02 UTC). In Pacific Standard Time, the deadline's time zone, that is 19:02 (inferred).
+
+**Numbers in the texts**
+- **Live proof:** 9 rows, all from Kiro with `ok: true` and 0 Claude fallbacks (measured). daemon-it made 3 calls (planning the night) and daemon-board made 6 (3 answers, 3 last words). Calls took 4.4 to 7.3 s.
+- **Gaps in the live proof:** there is no live call for IT's forged recording or its final line (measured). Both texts say so.
+- **Tests:** `npm test` passes 125 of 125 (measured). Another session is editing `server/mystery-server.js` right now, so that count could change.
+- **Property-based testing:** no library is used. Of the 14 rules tests, 4 check a rule over 200 to 2,000 random games, but none uses a fixed random seed (measured). I ran the fairness check myself 3 times: IT stayed findable in 99.3% to 99.5% of 2,000 games (measured).
+- **Game spec:** 27 of its 43 requirements cite a test; 5 tasks are still open (measured).
+- **Builder guard:** its tests check 54 commands that must be blocked and 28 that must pass. At commit `e5764ba` the guard's log held 102 entries and no command had been blocked (measured).
+- **Description length:** 535 words, tagline 57 characters, 21 built-with tags (measured). I left out an `intel-galileo` tag because the boards in this build are simulated.
+
+**Not checked**
+- **The 2-minute path:** I worked it out from `web/app.js` and the server code (inferred) but didn't play it. The server writes into `data/` and gives no way to point it somewhere else.
+- **Sister project claims:** this repo has no proof of Kiro Crew use, of the sister project's MCP, or of the Serenade commit range `22d49f8..ed508c9`. Both texts label these not checked.
